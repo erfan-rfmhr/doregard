@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
+from django_json_widget.widgets import JSONEditorWidget
+from django.db.models import JSONField
 
 from .models import Result, SavedMap, User, Vehicle
 
@@ -26,8 +28,22 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ("email",)
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Personal info", {"fields": ("first_name", "last_name", "driver_cost_per_hour")}),
-        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
+        (
+            "Personal info",
+            {"fields": ("first_name", "last_name", "driver_cost_per_hour")},
+        ),
+        (
+            "Permissions",
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
+        ),
         ("Dates", {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = (
@@ -37,7 +53,14 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Vehicle)
 class VehicleAdmin(admin.ModelAdmin):
-    list_display = ("name", "owner", "vehicle_type", "capacity", "cost_per_km", "fixed_cost")
+    list_display = (
+        "name",
+        "owner",
+        "vehicle_type",
+        "capacity",
+        "cost_per_km",
+        "fixed_cost",
+    )
     list_filter = ("vehicle_type",)
     search_fields = ("name", "owner__email")
     autocomplete_fields = ("owner",)
@@ -49,6 +72,10 @@ class SavedMapAdmin(admin.ModelAdmin):
     search_fields = ("name", "owner__email")
     autocomplete_fields = ("owner",)
     readonly_fields = ("updated_at",)
+
+    formfield_overrides = {
+        JSONField: {"widget": JSONEditorWidget},
+    }
 
 
 @admin.register(Result)

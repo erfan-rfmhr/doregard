@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "core",
+    "django_json_widget",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
