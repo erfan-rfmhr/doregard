@@ -234,3 +234,25 @@ class DooregardTests(APITestCase):
         )
         self.assertEqual(response.status_code, 400)
         request.assert_not_called()
+
+
+class AdminTests(APITestCase):
+    def test_staff_can_access_admin_and_create_email_user(self):
+        from .models import User
+
+        admin = User.objects.create_superuser("admin@example.test", "secret")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+        for model in ("user", "vehicle", "savedmap", "result"):
+            self.assertEqual(self.client.get(f"/admin/core/{model}/").status_code, 200)
+        response = self.client.post("/admin/core/user/add/", {
+            "email": "new@example.test", "password1": "x", "password2": "x",
+        }, format="multipart")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.get(email="new@example.test").check_password("x"))
+
+    def test_non_staff_cannot_access_admin(self):
+        from .models import User
+
+        self.client.force_login(User.objects.create_user("user@example.test", "x"))
+        self.assertEqual(self.client.get("/admin/").status_code, 302)

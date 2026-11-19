@@ -56,6 +56,9 @@ class SavedMap(models.Model):
     class Meta:
         ordering = ["-updated_at", "-id"]
 
+    def __str__(self):
+        return self.name
+
 
 class Result(models.Model):
     saved_map = models.ForeignKey(SavedMap, on_delete=models.CASCADE, related_name="results")

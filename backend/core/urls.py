@@ -1,3 +1,4 @@
+from django.contrib import admin
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
@@ -8,6 +9,7 @@ router.register("vehicles", VehicleViewSet, basename="vehicle")
 router.register("maps", SavedMapViewSet, basename="saved-map")
 
 urlpatterns = [
+    path("admin/", admin.site.urls),
     path("api/session/", SessionView.as_view(http_method_names=["get", "options"])),
     path("api/session/<str:action>/", AccountActionView.as_view()),
     path("api/profile/", ProfileView.as_view()),
