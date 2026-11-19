@@ -1,0 +1,315 @@
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronLeft, Clock3, Download, FolderOpen, MapPin, MapPinPlus, Navigation, Route, Save, Trash2, Truck, Wallet } from "lucide-react";
+import { api, downloadReport } from "./api";
+import MapView, { routeColor } from "./MapView";
+import ResultHistory from "./ResultHistory";
+import { en, fa } from "./lib/utils";
+import { decimal, ErrorMessage, NumberField, TextField } from "./ui";
+
+const emptyRoutes = [];
+const maxStops = 50;
+
+function mapSearchText(value) {
+  return en(value.normalize("NFKC"))
+    .toLowerCase()
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\s\u200c]+/g, "");
+}
+
+function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
+  return (
+    <section ref={sectionRef} tabIndex={-1} aria-labelledby="route-report-title" className="surface section-pad report">
+      <div className="section-heading">
+        <div><h2 id="route-report-title">گزارش مسیرها</h2><p>زمان رانندگی برآوردی است و زمان توقف یا ترافیک زنده را در بر نمی‌گیرد.</p></div>
+        <div className="saved-map-actions">
+          {!report.result_id && <button className="button primary" disabled={Boolean(busy) || !mapName} onClick={onSave}>
+            <Save size={18} /> {busy === "saving-result" ? "در حال ذخیره…" : "ذخیرهٔ نتیجه"}
+          </button>}
+          <button className="button secondary" disabled={Boolean(busy)} onClick={onDownload}><Download size={18} /> خروجی اکسل</button>
+        </div>
+      </div>
+      {mapName
+        ? <p className="map-help">نقشهٔ «{fa(mapName)}»{report.result_id && " · نتیجه ذخیره شده است"}</p>
+        : <p className="map-help">برای ذخیرهٔ نتیجه، ابتدا نقشهٔ فعلی را ذخیره کنید.</p>}
+      <div className="report-totals">
+        <span><Truck size={18} />{fa(report.routes.length)} خودروی فعال</span>
+        <span><Route size={18} />{decimal.format(report.kilometers)} کیلومتر</span>
+        <span><Clock3 size={18} />{decimal.format(report.seconds / 60)} دقیقه رانندگی</span>
+        <span><Wallet size={18} />{decimal.format(report.cost)} تومان</span>
+      </div>
+      {report.routes.map((route, index) => <details key={route.vehicle_id}>
+        <summary className="route-summary">
+          <ChevronLeft className="route-chevron" size={16} aria-hidden="true" />
+          <strong className="route-name">
+            <i className="route-dot" style={{ background: routeColor(index) }} aria-hidden="true" />
+            <bdi>{fa(route.vehicle)}</bdi>
+          </strong>
+          <span className="route-metrics">
+            <span>{decimal.format(route.load)} از {decimal.format(route.capacity)} بسته</span>
+            <span>{decimal.format(route.kilometers)} کیلومتر</span>
+            <span>{decimal.format(route.seconds / 60)} دقیقه</span>
+            <span>{decimal.format(route.cost)} تومان</span>
+          </span>
+        </summary>
+        <ol>{route.stops.map((stop, order) => <li key={order}>{stop.name}{stop.demand > 0 && ` · ${decimal.format(stop.demand)} بسته`}</li>)}</ol>
+      </details>)}
+    </section>
+  );
+}
+
+export default function Planner() {
+  const [depot, setDepot] = useState(null);
+  const [stops, setStops] = useState([]);
+  const [mode, setMode] = useState("depot");
+  const [maps, setMaps] = useState([]);
+  const [name, setName] = useState("");
+  const [mapId, setMapId] = useState("");
+  const [mapQuery, setMapQuery] = useState("");
+  const [activeMapId, setActiveMapId] = useState(null);
+  const [resultVersion, setResultVersion] = useState(0);
+  const [report, setReport] = useState(null);
+  const [reportView, setReportView] = useState(0);
+  const reportSection = useRef(null);
+  const [revision, setRevision] = useState(0);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState(null);
+  const [mapError, setMapError] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [mapLoading, setMapLoading] = useState(true);
+
+  const query = mapSearchText(mapQuery);
+  const matchingMaps = maps.filter((item) => mapSearchText(item.name).includes(query));
+  const selectedMap = matchingMaps.find((item) => String(item.id) === mapId);
+
+  async function loadMaps() {
+    setMapError(null);
+    setMapLoading(true);
+    try {
+      setMaps(await api("/maps/"));
+    } catch (failure) {
+      setMapError(failure);
+    } finally {
+      setMapLoading(false);
+    }
+  }
+
+  useEffect(() => { loadMaps(); }, []);
+
+  useEffect(() => {
+    if (!reportView) return;
+    const section = reportSection.current;
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: "start", inline: "nearest" });
+  }, [reportView]);
+
+  function showReport(result) {
+    setReport(result);
+    setReportView((view) => view + 1);
+  }
+
+  function changeStops(next) {
+    setStops(next);
+    setActiveMapId(null);
+    setReport(null);
+    setNotice("");
+  }
+
+  function pick({ lat, lng }) {
+    if (busy) return;
+    const point = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+    if (mode === "depot") {
+      setDepot(point);
+      setActiveMapId(null);
+      setReport(null);
+      setNotice("");
+      setMode("stop");
+    } else if (stops.length < maxStops) {
+      changeStops([...stops, { ...point, name: `مقصد ${fa(stops.length + 1)}`, demand: "1" }]);
+    } else {
+      setError(`در هر نقشه می‌توانید تا ${fa(maxStops)} مقصد اضافه کنید.`);
+      return;
+    }
+    setError(null);
+  }
+
+  function loadMap(saved) {
+    setDepot(saved.depot);
+    changeStops(saved.stops.map((stop) => ({ ...stop, demand: String(stop.demand) })));
+    setActiveMapId(saved.id);
+    setName(saved.name);
+    setMode(saved.depot ? "stop" : "depot");
+    setRevision((value) => value + 1);
+  }
+
+  function restore(map) {
+    setMapId(String(map.id));
+    loadMap(map);
+    setNotice("نقشه بازیابی شد.");
+    setError(null);
+  }
+
+  function openResult(id) {
+    const map = selectedMap;
+    run("opening-result", async () => {
+      const result = await api(`/maps/${map.id}/results/${id}/`);
+      loadMap(map);
+      showReport(result);
+      setNotice("نتیجهٔ ذخیره‌شده نمایش داده شد.");
+    });
+  }
+
+  function saveResult() {
+    if (!activeMapId || !report) return;
+    run("saving-result", async () => {
+      const saved = await api(`/maps/${activeMapId}/results/`, {
+        method: "POST", data: { optimization_id: report.id },
+      });
+      setReport(saved);
+      setResultVersion((version) => version + 1);
+      setNotice("نتیجهٔ بهینه‌سازی ذخیره شد.");
+    });
+  }
+
+  async function run(action, callback) {
+    setBusy(action);
+    setError(null);
+    setNotice("");
+    try {
+      await callback();
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const completeStops = stops.every((stop) => stop.name.trim() && /^[0-9]+$/.test(stop.demand) && Number(stop.demand) >= 1 && Number(stop.demand) <= 1000000);
+
+  function save(event) {
+    event.preventDefault();
+    if (!completeStops) { setError("نام و تعداد بسته‌های هر مقصد را بررسی کنید."); return; }
+    run("saving", async () => {
+      const saved = await api("/maps/", { method: "POST", data: { name, depot, stops } });
+      setMaps((previous) => [saved, ...previous]);
+      setMapQuery("");
+      setMapId(String(saved.id));
+      setActiveMapId(saved.id);
+      setName(saved.name);
+      setNotice("نقشه ذخیره شد.");
+    });
+  }
+
+  function removeMap(map) {
+    if (!window.confirm(`نقشهٔ «${fa(map.name)}» و نتایج ذخیره‌شدهٔ آن حذف شوند؟`)) return;
+    run("deleting", async () => {
+      await api(`/maps/${map.id}/`, { method: "DELETE" });
+      setMaps((previous) => previous.filter((item) => item.id !== map.id));
+      setMapId((current) => current === String(map.id) ? "" : current);
+      if (activeMapId === map.id) setActiveMapId(null);
+      if (report?.saved_map_id === map.id) setReport(null);
+      setNotice("نقشه حذف شد.");
+    });
+  }
+
+  function optimize(event) {
+    event.preventDefault();
+    if (!completeStops) { setError("نام و تعداد بسته‌های هر مقصد را بررسی کنید."); return; }
+    run("optimizing", async () => {
+      setReport(null);
+      showReport(await api("/optimize/", { method: "POST", data: { depot, stops } }));
+    });
+  }
+
+  return (
+    <main className="container workspace">
+      <div className="page-heading">
+        <p className="eyebrow"><Navigation size={18} /> برنامه‌ریزی</p>
+        <h1>برنامه‌ریزی مسیر</h1>
+        <p>مبدأ و مقصدها را روی نقشه مشخص کنید. خودروها پس از آخرین توقف به مبدأ برمی‌گردند.</p>
+      </div>
+      <ErrorMessage error={error} />
+      {notice && <p className="feedback success" role="status">{notice}</p>}
+      <div className="planner-grid">
+        <div className="planner-main">
+          <section className="surface section-pad map-panel">
+            <div className="section-heading">
+              <h2>نقشهٔ پخش</h2>
+              <div className="segmented" aria-label="نوع نقطه">
+                <button type="button" aria-pressed={mode === "depot"} disabled={Boolean(busy)} onClick={() => setMode("depot")}><MapPin size={16} /> تعیین مبدأ</button>
+                <button type="button" aria-pressed={mode === "stop"} disabled={Boolean(busy)} onClick={() => setMode("stop")}><MapPinPlus size={16} /> افزودن مقصد</button>
+              </div>
+            </div>
+            <MapView depot={depot} stops={stops} routes={report?.routes || emptyRoutes} onPick={pick} revision={revision} disabled={Boolean(busy)} />
+            <div className="map-footer">
+              <p className="map-help">{mode === "depot" ? "برای تعیین مبدأ، نقطه‌ای روی نقشه انتخاب کنید." : "برای افزودن مقصد، نقطه‌ای روی نقشه انتخاب کنید."}</p>
+              <button type="submit" form="route-destinations" className="button primary" disabled={!depot || !stops.length || Boolean(busy)}>
+                <Route size={19} /> {busy === "optimizing" ? "در حال محاسبهٔ مسیرها…" : "بهینه‌سازی مسیرها"}
+              </button>
+            </div>
+          </section>
+          {report && <Report
+            sectionRef={reportSection} report={report} busy={busy} onSave={saveResult}
+            mapName={maps.find((item) => item.id === (report.saved_map_id ?? activeMapId))?.name}
+            onDownload={() => run("download", () => downloadReport(report))}
+          />}
+        </div>
+        <div className="stack">
+          <section className="surface section-pad">
+            <div className="section-heading"><h2>مقصدها</h2><span className="count">{fa(stops.length)}</span></div>
+            <p className="depot-status"><MapPin size={17} /> {depot ? "مبدأ مشخص شده است." : "مبدأ را روی نقشه مشخص کنید."}</p>
+            <form id="route-destinations" className="stack" onSubmit={optimize}>
+              {stops.length > 0 && <ol className="stop-list">
+                {stops.map((stop, i) => <li key={i} className="stop-row">
+                  <span className="count">{fa(i + 1)}</span>
+                  <TextField label="نام مقصد" aria-label={`نام مقصد ${fa(i + 1)}`} required maxLength={80} disabled={Boolean(busy)} value={stop.name} onChange={(e) => changeStops(stops.map((item, index) => index === i ? { ...item, name: e.target.value } : item))} />
+                  <NumberField label="بسته" aria-label={`بسته‌های مقصد ${fa(i + 1)}`} integer disabled={Boolean(busy)} value={stop.demand} onChange={(demand) => changeStops(stops.map((item, index) => index === i ? { ...item, demand } : item))} />
+                  <button className="icon-button" type="button" disabled={Boolean(busy)} aria-label={`حذف ${stop.name}`} onClick={() => changeStops(stops.filter((_, index) => index !== i))}><Trash2 size={16} /></button>
+                </li>)}
+              </ol>}
+            </form>
+          </section>
+          <section className="surface section-pad">
+            <div className="section-heading"><h2>نقشه‌های ذخیره‌شده</h2><FolderOpen size={21} /></div>
+            {mapError && <><ErrorMessage error={mapError} /><button className="button quiet" onClick={loadMaps} disabled={Boolean(busy)}>تلاش دوباره</button></>}
+            <form className="stack" onSubmit={save}>
+              <TextField label="نام نقشه" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder="مثلاً پخش غرب تهران" />
+              <button className="button secondary" disabled={Boolean(busy) || mapLoading || (!depot && !stops.length)}><Save size={17} /> {busy === "saving" ? "در حال ذخیره…" : "ذخیرهٔ نقشه"}</button>
+            </form>
+            {maps.length > 0 && <div className="restore">
+              <TextField
+                label="جست‌وجوی نقشه" type="search" value={mapQuery}
+                onChange={(e) => setMapQuery(e.target.value)} placeholder="نام نقشه"
+              />
+              {matchingMaps.length > 0 ? <>
+                {query && <p className="sr-only" role="status">{fa(matchingMaps.length)} نقشه پیدا شد.</p>}
+                <ul className="saved-map-list" aria-label="نقشه‌های مطابق جست‌وجو">
+                  {matchingMaps.map((item) => (
+                    <li key={item.id} className="saved-map-row">
+                      <button
+                        type="button" className="saved-map-option" aria-pressed={selectedMap?.id === item.id}
+                        onClick={() => restore(item)} disabled={Boolean(busy)}
+                      >
+                        <bdi>{fa(item.name)}</bdi>
+                        {selectedMap?.id === item.id && <Check size={16} aria-hidden="true" />}
+                      </button>
+                      <button
+                        type="button" className="icon-button delete-map" aria-label={`حذف نقشهٔ ${fa(item.name)}`}
+                        onClick={() => removeMap(item)} disabled={Boolean(busy)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {selectedMap && <ResultHistory key={selectedMap.id} mapId={selectedMap.id} version={resultVersion} busy={Boolean(busy)} onOpen={openResult} />}
+              </> : <p className="map-help" role="status">نقشه‌ای با این نام پیدا نشد.</p>}
+            </div>}
+            {!mapLoading && !mapError && maps.length === 0 && <p className="map-help">هنوز نقشه‌ای ذخیره نشده است.</p>}
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
+
