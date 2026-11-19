@@ -6,6 +6,25 @@ import ResultHistory from "./ResultHistory";
 import { en, fa } from "./lib/utils";
 import { decimal, ErrorDialog, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
+function DeleteMapDialog({ map, onCancel, onConfirm }) {
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+
+  return (
+    <dialog ref={dialog} className="error-dialog" aria-labelledby="delete-map-title" aria-describedby="delete-map-description" onClose={onCancel}>
+      <h2 id="delete-map-title">نقشه حذف شود؟</h2>
+      <p id="delete-map-description">نقشهٔ «{fa(map.name)}» و نتایج ذخیره‌شدهٔ آن حذف می‌شوند.</p>
+      <div className="saved-map-actions">
+        <button type="button" className="button destructive-button" onClick={onConfirm}>حذف نقشه</button>
+        <button type="button" className="button secondary" autoFocus onClick={() => dialog.current.close()}>انصراف</button>
+      </div>
+    </dialog>
+  );
+}
+
 const emptyRoutes = [];
 const maxStops = 50;
 
@@ -63,6 +82,7 @@ export default function Planner() {
   const [stops, setStops] = useState([]);
   const [mode, setMode] = useState("depot");
   const [maps, setMaps] = useState([]);
+  const [mapToDelete, setMapToDelete] = useState(null);
   const [vehicles, setVehicles] = useState(null);
   const [vehicleIds, setVehicleIds] = useState([]);
   const [fleetError, setFleetError] = useState(null);
@@ -238,7 +258,7 @@ export default function Planner() {
   }
 
   function removeMap(map) {
-    if (!window.confirm(`نقشهٔ «${fa(map.name)}» و نتایج ذخیره‌شدهٔ آن حذف شوند؟`)) return;
+    setMapToDelete(null);
     run("deleting", async () => {
       await api(`/maps/${map.id}/`, { method: "DELETE" });
       setMaps((previous) => previous.filter((item) => item.id !== map.id));
@@ -267,6 +287,7 @@ export default function Planner() {
         <p>مبدأ و مقصدها را روی نقشه مشخص کنید. خودروها پس از آخرین توقف به مبدأ برمی‌گردند.</p>
       </div>
       {error && <ErrorDialog error={error.message} onDismiss={dismissError} />}
+      {mapToDelete && <DeleteMapDialog map={mapToDelete} onCancel={() => setMapToDelete(null)} onConfirm={() => removeMap(mapToDelete)} />}
       {notice && <SuccessToast message={notice} onDismiss={clearNotice} />}
       <div className="planner-grid">
         <div className="planner-main">
@@ -359,7 +380,7 @@ export default function Planner() {
                       </button>
                       <button
                         type="button" className="icon-button delete-map" aria-label={`حذف نقشهٔ ${fa(item.name)}`}
-                        onClick={() => removeMap(item)} disabled={Boolean(busy)}
+                        onClick={() => setMapToDelete(item)} disabled={Boolean(busy)}
                       >
                         <Trash2 size={16} />
                       </button>
