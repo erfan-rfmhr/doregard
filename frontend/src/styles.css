@@ -298,3 +298,19 @@ p { overflow-wrap: anywhere; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
+
+.guide { max-width: 960px; }
+.guide-link { justify-self: start; margin-block-start: 12px; }
+.guide-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.guide-step { display: flex; gap: 16px; align-items: start; }
+.guide-step-marker { display: grid; justify-items: center; gap: 4px; color: var(--primary); font-weight: 700; }
+.guide-step h2 { font-size: 1.125rem; margin-block-end: 8px; }
+.guide-step p, .guide-cost > p, .cost-example p { color: var(--muted-foreground); }
+.guide-inline-link { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); margin-block-start: 10px; }
+.guide-cost { margin-block-start: 16px; display: grid; gap: 12px; }
+.cost-formula { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cost-formula span { background: var(--secondary); border-radius: var(--shape-control); padding: 8px 12px; }
+.cost-formula strong { color: var(--primary); }
+.cost-example { background: var(--field); border: var(--line) solid var(--border); border-radius: var(--shape-field); padding: 16px; display: grid; gap: 8px; }
+.cost-example strong { color: var(--primary); }
+@media (max-width: 660px) { .guide-steps { grid-template-columns: 1fr; } }

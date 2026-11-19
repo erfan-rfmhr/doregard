@@ -5,6 +5,7 @@ import "@fontsource-variable/vazirmatn";
 import "./styles.css";
 import { api } from "./api";
 import Home from "./Home";
+import Guide from "./Guide";
 import { Brand, errorField, ErrorMessage, TextField } from "./ui";
 
 const Fleet = lazy(() => import("./Fleet"));
@@ -131,6 +132,7 @@ function App() {
               <a href="/planner" aria-current={page === "/planner" ? "page" : undefined}><Navigation size={17} /> برنامه‌ریزی</a>
               <a href="/profile" aria-current={page === "/profile" ? "page" : undefined}><Truck size={17} /> پروفایل</a>
             </> : <a href="/" aria-current={page === "/" ? "page" : undefined}>خانه</a>}
+            <a href="/guide" aria-current={page === "/guide" ? "page" : undefined}>راهنما</a>
           </nav>
           {email
             ? <button className="button quiet logout" onClick={signOut} disabled={logoutBusy}><LogOut size={17} /> خروج</button>
@@ -139,6 +141,7 @@ function App() {
       </header>
       {sessionError && <div className="container session-feedback"><ErrorMessage error={sessionError} /><button className="button secondary" onClick={loadSession}>تلاش دوباره</button></div>}
       {page === "/" ? <Home href={email ? "/planner" : "/login"} />
+        : page === "/guide" ? <Guide />
         : !session ? sessionError ? null : <main className="container workspace"><p role="status">در حال بررسی نشست…</p></main>
           : accountRoutes.includes(page) && !email ? <Account key={page} register={page === "/register"} onLogin={signedIn} />
             : email && privateRoutes.includes(page) ? <Suspense fallback={<main className="container workspace"><p role="status">در حال بارگذاری…</p></main>}>
