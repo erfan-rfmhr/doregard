@@ -57,7 +57,6 @@ function RouteIllustration() {
   return (
     <div className="hero-visual" role="img" aria-label="تصویر شماتیک یک مبدأ و سه مسیر پخش روی نقشه">
       <canvas ref={canvas} width={900} height={520} />
-      <div className="map-caption"><span /> نمونهٔ برنامهٔ پخش</div>
       {landmarks.map(({ p: [x, y], n, tone }) => (
         <span key={n} className="preview-pin" style={{ left: x / 9 + "%", top: y / 5.2 + "%", "--pin-color": `var(--${tone})` }}>{fa(n)}</span>
       ))}
@@ -80,7 +79,7 @@ export default function Home({ href }) {
     <main className="home container">
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow"><Route size={18} /> برنامه‌ریزی مسیر ناوگان</p>
+          <p className="eyebrow"><Route size={18} /> برنامه‌ریزی مسیر ناوگان با دوره گرد</p>
           <h1>مسیر کمتر،<br /><em>تحویل بیشتر.</em></h1>
           <p className="lead">چیدن مسیرهای پخش با چند خودرو وقت‌گیر است. دوره گرد با در نظر گرفتن ظرفیت و هزینهٔ ناوگان، مقصدها را میان خودروها تقسیم می‌کند تا هزینهٔ پخش کمتر شود.</p>
           <div className="actions">
