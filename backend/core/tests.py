@@ -91,6 +91,27 @@ class DooregardTests(APITestCase):
         self.assertEqual(self.client.delete(map_url, HTTP_X_CSRFTOKEN=login.data["csrfToken"]).status_code, 204)
         self.assertEqual(self.client.get("/api/maps/").data, [])
 
+    def test_vehicle_types_can_be_saved_and_updated(self):
+        token = self.account("fleet@example.test", "x")
+        url = "/api/vehicles/"
+        payload = {"name": "خودرو", "capacity": 5, "cost_per_km": 10, "fixed_cost": 0}
+        legacy = self.client.post(url, payload, format="json", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(legacy.status_code, 201)
+        self.assertEqual(legacy.data["vehicle_type"], "")
+        for vehicle_type in ("pickup", "truck", "passenger"):
+            response = self.client.patch(
+                f"{url}{legacy.data['id']}/", {"vehicle_type": vehicle_type},
+                format="json", HTTP_X_CSRFTOKEN=token,
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data["vehicle_type"], vehicle_type)
+        invalid = self.client.patch(
+            f"{url}{legacy.data['id']}/", {"vehicle_type": "other"},
+            format="json", HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(self.client.get(url).data[0]["vehicle_type"], "passenger")
+
     @override_settings(ROUTING_SOLVE_SECONDS=1)
     @patch("core.routing.requests.get")
     def test_optimizer_uses_vehicle_capacities_and_costs_and_exports_the_same_report(self, request):

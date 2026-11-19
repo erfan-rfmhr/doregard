@@ -4,6 +4,7 @@ import { api, downloadReport } from "./api";
 import MapView, { routeColor } from "./MapView";
 import ResultHistory from "./ResultHistory";
 import { en, fa } from "./lib/utils";
+import { vehicleTypes } from "./lib/vehicleTypes";
 import { decimal, DeleteMapDialog, ErrorDialog, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
 
@@ -337,7 +338,7 @@ export default function Planner() {
                       <label className="planner-vehicle">
                         <input type="checkbox" checked={vehicleIds.includes(vehicle.id)} onChange={() => toggleVehicle(vehicle.id)} disabled={Boolean(busy)} />
                         <bdi>{fa(vehicle.name)}</bdi>
-                        <small>{decimal.format(vehicle.capacity)} بسته</small>
+                        <small>{vehicleTypes[vehicle.vehicle_type] && <>{vehicleTypes[vehicle.vehicle_type]} · </>}{decimal.format(vehicle.capacity)} بسته</small>
                       </label>
                     </li>
                   ))}

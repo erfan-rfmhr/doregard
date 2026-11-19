@@ -30,6 +30,12 @@ class User(AbstractUser):
 
 
 class Vehicle(models.Model):
+    class Type(models.TextChoices):
+        PICKUP = "pickup", "وانت"
+        TRUCK = "truck", "کامیون"
+        PASSENGER = "passenger", "سواری"
+
+    vehicle_type = models.CharField(max_length=16, choices=Type.choices, blank=True, default="")
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="vehicles")
     name = models.CharField(max_length=80)
     capacity = models.PositiveIntegerField()

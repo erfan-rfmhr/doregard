@@ -30,7 +30,7 @@ class VehicleSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Vehicle
-        fields = ["id", "name", "capacity", "cost_per_km", "fixed_cost"]
+        fields = ["id", "name", "vehicle_type", "capacity", "cost_per_km", "fixed_cost"]
 
 
 class PointSerializer(serializers.Serializer):

@@ -5,7 +5,8 @@ import DashboardMaps from "./DashboardMaps";
 import { fa } from "./lib/utils";
 import { decimal, errorField, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
-const empty = { name: "", capacity: "", cost_per_km: "", fixed_cost: "0" };
+import { vehicleTypes } from "./lib/vehicleTypes";
+const empty = { name: "", vehicle_type: "", capacity: "", cost_per_km: "", fixed_cost: "0" };
 const wholeAmount = (value) => String(value).replace(/\.0+$/, "");
 const money = (value) => decimal.format(value) + " تومان";
 
@@ -105,6 +106,13 @@ export default function Fleet() {
               </div>
               <div className="fields-grid">
                 <TextField label="نام خودرو" value={form.name} required maxLength={80} onChange={(e) => update("name", e.target.value)} error={errorField(vehicleError, "name")} />
+                <div className="vehicle-type-field">
+                  <label htmlFor="vehicle-type">نوع خودرو <span>(اختیاری)</span></label>
+                  <select id="vehicle-type" value={form.vehicle_type || ""} onChange={(event) => update("vehicle_type", event.target.value)}>
+                    <option value="">انتخاب نوع خودرو</option>
+                    {Object.entries(vehicleTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </div>
                 <NumberField grouped label="ظرفیت (بسته)" value={form.capacity} onChange={(value) => update("capacity", value)} integer error={errorField(vehicleError, "capacity")} />
                 <NumberField grouped integer label="هزینهٔ هر کیلومتر (تومان)" value={form.cost_per_km} onChange={(value) => update("cost_per_km", value)} error={errorField(vehicleError, "cost_per_km")} />
                 <NumberField grouped integer label="هزینهٔ ثابت هر سفر (تومان)" value={form.fixed_cost} onChange={(value) => update("fixed_cost", value)} error={errorField(vehicleError, "fixed_cost")} />
@@ -117,7 +125,7 @@ export default function Fleet() {
               : <ul className="vehicle-list">
                 {vehicles.map((vehicle) => <li key={vehicle.id}>
                   <span className="feature-icon"><Truck size={20} /></span>
-                  <div><strong><bdi>{fa(vehicle.name)}</bdi></strong><p>{decimal.format(vehicle.capacity)} بسته · {money(vehicle.cost_per_km)} بر کیلومتر · {money(vehicle.fixed_cost)} ثابت</p></div>
+                  <div><strong><bdi>{fa(vehicle.name)}</bdi></strong><p>{vehicleTypes[vehicle.vehicle_type] && <>{vehicleTypes[vehicle.vehicle_type]} · </>}{decimal.format(vehicle.capacity)} بسته · {money(vehicle.cost_per_km)} بر کیلومتر · {money(vehicle.fixed_cost)} ثابت</p></div>
                   <div className="item-actions">
                     <button className="icon-button" disabled={Boolean(busy)} aria-label={`ویرایش ${fa(vehicle.name)}`} onClick={() => { setForm({ ...vehicle, capacity: String(vehicle.capacity), cost_per_km: wholeAmount(vehicle.cost_per_km), fixed_cost: wholeAmount(vehicle.fixed_cost) }); setError(null); }}><Pencil size={17} /></button>
                     <button className="icon-button" disabled={Boolean(busy)} aria-label={`حذف ${fa(vehicle.name)}`} onClick={() => remove(vehicle)}><Trash2 size={17} /></button>
