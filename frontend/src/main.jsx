@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowLeft, Eye, EyeOff, LogIn, LogOut, Navigation, Truck } from "lucide-react";
+import { ArrowLeft, BookOpen, Eye, EyeOff, LogIn, LogOut, Navigation, Truck, UserRound } from "lucide-react";
 import "@fontsource-variable/vazirmatn";
 import "./styles.css";
 import { api } from "./api";
@@ -132,9 +132,9 @@ function App() {
             {email ? <>
               <a href="/planner" aria-current={page === "/planner" ? "page" : undefined}><Navigation size={17} /> برنامه‌ریزی</a>
               <a href="/dashboard" aria-current={page === "/dashboard" ? "page" : undefined}><Truck size={17} /> داشبورد</a>
-              <a href="/profile" aria-current={page === "/profile" ? "page" : undefined}>پروفایل</a>
+              <a href="/profile" aria-current={page === "/profile" ? "page" : undefined}><UserRound size={17} aria-hidden="true" /> پروفایل</a>
             </> : <a href="/" aria-current={page === "/" ? "page" : undefined}>خانه</a>}
-            <a href="/guide" aria-current={page === "/guide" ? "page" : undefined}>راهنما</a>
+            <a href="/guide" aria-current={page === "/guide" ? "page" : undefined}><BookOpen size={17} aria-hidden="true" /> راهنما</a>
           </nav>
           {email
             ? <button className="button quiet logout" onClick={signOut} disabled={logoutBusy}><LogOut size={17} /> خروج</button>
