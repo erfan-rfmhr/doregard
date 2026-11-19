@@ -7,7 +7,6 @@ const date = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: 
 export default function ResultHistory({ mapId, version, busy, onOpen }) {
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
-  const [selected, setSelected] = useState("");
 
   useEffect(() => {
     let current = true;
@@ -29,7 +28,9 @@ export default function ResultHistory({ mapId, version, busy, onOpen }) {
   return (
     <div className="result-history stack">
       <label htmlFor="saved-result">نتایج ذخیره‌شدهٔ این نقشه</label>
-      <select id="saved-result" value={selected} onChange={(event) => setSelected(event.target.value)} disabled={busy}>
+      <select id="saved-result" value="" onChange={(event) => {
+        if (event.target.value) onOpen(event.target.value);
+      }} disabled={busy}>
         <option value="">نتیجه‌ای انتخاب کنید</option>
         {results.map((result) => (
           <option key={result.id} value={result.id}>
@@ -37,7 +38,6 @@ export default function ResultHistory({ mapId, version, busy, onOpen }) {
           </option>
         ))}
       </select>
-      <button className="button secondary" onClick={() => onOpen(selected)} disabled={!selected || busy}>نمایش نتیجه</button>
     </div>
   );
 }

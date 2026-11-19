@@ -53,6 +53,15 @@ class ScenarioSerializer(serializers.Serializer):
     stops = StopSerializer(many=True, allow_empty=False, max_length=MAX_STOPS)
 
 
+class OptimizationSerializer(ScenarioSerializer):
+    vehicle_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        required=False,
+        allow_empty=False,
+        error_messages={"empty": "دست‌کم یک خودرو انتخاب کنید."},
+    )
+
+
 class SavedMapSerializer(serializers.ModelSerializer):
     depot = PointSerializer(allow_null=True)
     stops = StopSerializer(many=True, max_length=MAX_STOPS)

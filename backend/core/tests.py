@@ -74,6 +74,11 @@ class DooregardTests(APITestCase):
         self.assertEqual(self.client.get(map_url).status_code, 404)
         self.assertEqual(self.client.delete(map_url, HTTP_X_CSRFTOKEN=second_token).status_code, 404)
         self.assertEqual(self.client.get(f"/api/vehicles/{vehicle.data['id']}/").status_code, 404)
+        denied = self.client.post(
+            "/api/optimize/", {"depot": DEPOT, "stops": STOPS, "vehicle_ids": [vehicle.data["id"]]},
+            format="json", HTTP_X_CSRFTOKEN=second_token,
+        )
+        self.assertEqual(denied.status_code, 400)
 
         self.client.post("/api/session/logout/", HTTP_X_CSRFTOKEN=second_token)
         token = self.client.get("/api/session/").data["csrfToken"]
@@ -112,19 +117,23 @@ class DooregardTests(APITestCase):
             "/api/profile/", {"driver_cost_per_hour": "60"}, format="json", HTTP_X_CSRFTOKEN=token,
         )
         self.assertEqual(profile.data["driver_cost_per_hour"], "60.00")
-        fleet = (("وانت بزرگ", 3, 5, 11), ("=1+2", 2, 10, 17), ("خودروی گران‌تر", 5, 100, 100))
+        fleet = (("وانت بزرگ", 3, 5, 11), ("=1+2", 2, 10, 17), ("خودروی خارج از برنامه", 5, 0, 0))
+        vehicle_ids = []
         for name, capacity, variable, fixed in fleet:
             response = self.client.post(
                 "/api/vehicles/", {"name": name, "capacity": capacity, "cost_per_km": variable, "fixed_cost": fixed},
                 format="json", HTTP_X_CSRFTOKEN=token,
             )
             self.assertEqual(response.status_code, 201, response.data)
+            vehicle_ids.append(response.data["id"])
 
         response = self.client.post(
-            "/api/optimize/", {"depot": DEPOT, "stops": STOPS}, format="json", HTTP_X_CSRFTOKEN=token,
+            "/api/optimize/", {"depot": DEPOT, "stops": STOPS, "vehicle_ids": vehicle_ids[:2]},
+            format="json", HTTP_X_CSRFTOKEN=token,
         )
         self.assertEqual(response.status_code, 200, response.data)
         result = response.data
+        self.assertEqual([route["vehicle_id"] for route in result["routes"]], vehicle_ids[:2])
         self.assertEqual(result["cost"], 124)
         self.assertEqual(result["seconds"], 2160)
         self.assertEqual(result["kilometers"], 8)
@@ -198,4 +207,9 @@ class DooregardTests(APITestCase):
             "/api/optimize/", {"depot": DEPOT, "stops": STOPS}, format="json", HTTP_X_CSRFTOKEN=token,
         )
         self.assertEqual(response.status_code, 422)
+        response = self.client.post(
+            "/api/optimize/", {"depot": DEPOT, "stops": STOPS, "vehicle_ids": []},
+            format="json", HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 400)
         request.assert_not_called()

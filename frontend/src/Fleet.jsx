@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Coins, Pencil, Plus, Trash2, Truck, X } from "lucide-react";
 import { api } from "./api";
 import { fa } from "./lib/utils";
-import { decimal, errorField, ErrorMessage, NumberField, TextField } from "./ui";
+import { decimal, errorField, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
 const empty = { name: "", capacity: "", cost_per_km: "", fixed_cost: "0" };
 const money = (value) => decimal.format(value) + " تومان";
@@ -13,6 +13,7 @@ export default function Fleet() {
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+  const clearMessage = useCallback(() => setMessage(""), []);
   const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
 
@@ -83,7 +84,7 @@ export default function Fleet() {
         <h1>ناوگان و هزینه‌ها</h1>
         <p>هزینه‌ها را به تومان وارد کنید. دوره گرد از این مقادیر برای مقایسهٔ مسیرها استفاده می‌کند.</p>
       </div>
-      {message && <p className="feedback success" role="status">{message}</p>}
+      {message && <SuccessToast message={message} onDismiss={clearMessage} />}
       {["load", "remove"].includes(error?.scope) && <ErrorMessage error={error.failure} />}
       {!vehicles ? (
         error ? <button className="button secondary" onClick={() => { setError(null); setReload(reload + 1); }}>تلاش دوباره</button>

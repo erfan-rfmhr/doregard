@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { AlertCircle, Route } from "lucide-react";
+import { useEffect, useId, useRef } from "react";
+import { AlertCircle, CheckCircle2, Route, X } from "lucide-react";
 import { Field, Input } from "./Input";
 import { en } from "./lib/utils";
 
@@ -31,8 +31,45 @@ export function ErrorMessage({ error }) {
   return error && <div className="feedback error" role="alert"><AlertCircle size={18} />{error.message || error}</div>;
 }
 
+export function ErrorDialog({ error, onDismiss }) {
+  const dialog = useRef(null);
+  const titleId = useId();
+  const messageId = useId();
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element.open) element.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog} className="error-dialog" role="alertdialog"
+      aria-labelledby={titleId} aria-describedby={messageId} onClose={onDismiss}
+    >
+      <h2 id={titleId}><AlertCircle size={21} aria-hidden="true" /> خطا در برنامه‌ریزی</h2>
+      <p id={messageId}>{error.message || error}</p>
+      <form method="dialog"><button className="button primary">بستن</button></form>
+    </dialog>
+  );
+}
+
 export function errorField(error, key) {
   return Array.isArray(error?.fields?.[key]) ? error.fields[key][0] : undefined;
 }
 
 export const decimal = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 });
+
+export function SuccessToast({ message, onDismiss }) {
+  useEffect(() => {
+    const timer = window.setTimeout(onDismiss, 5000);
+    return () => window.clearTimeout(timer);
+  }, [message, onDismiss]);
+
+  return (
+    <div className="success-toast" role="status" aria-live="polite">
+      <CheckCircle2 size={20} aria-hidden="true" />
+      <span>{message}</span>
+      <button type="button" className="icon-button" aria-label="بستن پیام" onClick={onDismiss}><X size={17} /></button>
+    </div>
+  );
+}

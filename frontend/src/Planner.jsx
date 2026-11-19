@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, Clock3, Download, FolderOpen, MapPin, MapPinPlus, Navigation, Route, Save, Trash2, Truck, Wallet } from "lucide-react";
 import { api, downloadReport } from "./api";
 import MapView, { routeColor } from "./MapView";
 import ResultHistory from "./ResultHistory";
 import { en, fa } from "./lib/utils";
-import { decimal, ErrorMessage, NumberField, TextField } from "./ui";
+import { decimal, ErrorDialog, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
 const emptyRoutes = [];
 const maxStops = 50;
@@ -63,6 +63,9 @@ export default function Planner() {
   const [stops, setStops] = useState([]);
   const [mode, setMode] = useState("depot");
   const [maps, setMaps] = useState([]);
+  const [vehicles, setVehicles] = useState(null);
+  const [vehicleIds, setVehicleIds] = useState([]);
+  const [fleetError, setFleetError] = useState(null);
   const [name, setName] = useState("");
   const [mapId, setMapId] = useState("");
   const [mapQuery, setMapQuery] = useState("");
@@ -71,11 +74,13 @@ export default function Planner() {
   const [report, setReport] = useState(null);
   const [reportView, setReportView] = useState(0);
   const reportSection = useRef(null);
+  const mapSection = useRef(null);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState(null);
   const [mapError, setMapError] = useState(null);
   const [notice, setNotice] = useState("");
+  const clearNotice = useCallback(() => setNotice(""), []);
   const [mapLoading, setMapLoading] = useState(true);
 
   const query = mapSearchText(mapQuery);
@@ -94,7 +99,28 @@ export default function Planner() {
     }
   }
 
-  useEffect(() => { loadMaps(); }, []);
+  async function loadFleet() {
+    setFleetError(null);
+    try {
+      const fleet = await api("/vehicles/");
+      setVehicles(fleet);
+      setVehicleIds(fleet.map((vehicle) => vehicle.id));
+    } catch (failure) {
+      setFleetError(failure);
+    }
+  }
+
+  useEffect(() => {
+    loadMaps();
+    loadFleet();
+  }, []);
+
+  function toggleVehicle(id) {
+    setVehicleIds((ids) => ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]);
+    setReport(null);
+    setError(null);
+    setNotice("");
+  }
 
   useEffect(() => {
     if (!reportView) return;
@@ -127,7 +153,7 @@ export default function Planner() {
     } else if (stops.length < maxStops) {
       changeStops([...stops, { ...point, name: `مقصد ${fa(stops.length + 1)}`, demand: "1" }]);
     } else {
-      setError(`در هر نقشه می‌توانید تا ${fa(maxStops)} مقصد اضافه کنید.`);
+      showError(`در هر نقشه می‌توانید تا ${fa(maxStops)} مقصد اضافه کنید.`);
       return;
     }
     setError(null);
@@ -145,6 +171,7 @@ export default function Planner() {
   function restore(map) {
     setMapId(String(map.id));
     loadMap(map);
+    mapSection.current?.scrollIntoView({ block: "start", inline: "nearest" });
     setNotice("نقشه بازیابی شد.");
     setError(null);
   }
@@ -171,14 +198,24 @@ export default function Planner() {
     });
   }
 
+  function showError(message, trigger = document.activeElement) {
+    setError({ message, trigger });
+  }
+
+  function dismissError() {
+    setError(null);
+    error.trigger?.focus({ preventScroll: true });
+  }
+
   async function run(action, callback) {
+    const trigger = document.activeElement;
     setBusy(action);
     setError(null);
     setNotice("");
     try {
       await callback();
     } catch (failure) {
-      setError(failure);
+      showError(failure, trigger);
     } finally {
       setBusy("");
     }
@@ -188,7 +225,7 @@ export default function Planner() {
 
   function save(event) {
     event.preventDefault();
-    if (!completeStops) { setError("نام و تعداد بسته‌های هر مقصد را بررسی کنید."); return; }
+    if (!completeStops) { showError("نام و تعداد بسته‌های هر مقصد را بررسی کنید."); return; }
     run("saving", async () => {
       const saved = await api("/maps/", { method: "POST", data: { name, depot, stops } });
       setMaps((previous) => [saved, ...previous]);
@@ -214,10 +251,11 @@ export default function Planner() {
 
   function optimize(event) {
     event.preventDefault();
-    if (!completeStops) { setError("نام و تعداد بسته‌های هر مقصد را بررسی کنید."); return; }
+    if (busy || !depot || !stops.length || !vehicleIds.length) return;
+    if (!completeStops) { showError("نام و تعداد بسته‌های هر مقصد را بررسی کنید."); return; }
     run("optimizing", async () => {
       setReport(null);
-      showReport(await api("/optimize/", { method: "POST", data: { depot, stops } }));
+      showReport(await api("/optimize/", { method: "POST", data: { depot, stops, vehicle_ids: vehicleIds } }));
     });
   }
 
@@ -228,11 +266,11 @@ export default function Planner() {
         <h1>برنامه‌ریزی مسیر</h1>
         <p>مبدأ و مقصدها را روی نقشه مشخص کنید. خودروها پس از آخرین توقف به مبدأ برمی‌گردند.</p>
       </div>
-      <ErrorMessage error={error} />
-      {notice && <p className="feedback success" role="status">{notice}</p>}
+      {error && <ErrorDialog error={error.message} onDismiss={dismissError} />}
+      {notice && <SuccessToast message={notice} onDismiss={clearNotice} />}
       <div className="planner-grid">
         <div className="planner-main">
-          <section className="surface section-pad map-panel">
+          <section ref={mapSection} className="surface section-pad map-panel">
             <div className="section-heading">
               <h2>نقشهٔ پخش</h2>
               <div className="segmented" aria-label="نوع نقطه">
@@ -243,7 +281,7 @@ export default function Planner() {
             <MapView depot={depot} stops={stops} routes={report?.routes || emptyRoutes} onPick={pick} revision={revision} disabled={Boolean(busy)} />
             <div className="map-footer">
               <p className="map-help">{mode === "depot" ? "برای تعیین مبدأ، نقطه‌ای روی نقشه انتخاب کنید." : "برای افزودن مقصد، نقطه‌ای روی نقشه انتخاب کنید."}</p>
-              <button type="submit" form="route-destinations" className="button primary" disabled={!depot || !stops.length || Boolean(busy)}>
+              <button type="submit" form="route-destinations" className="button primary" disabled={!depot || !stops.length || !vehicleIds.length || Boolean(busy)}>
                 <Route size={19} /> {busy === "optimizing" ? "در حال محاسبهٔ مسیرها…" : "بهینه‌سازی مسیرها"}
               </button>
             </div>
@@ -268,6 +306,32 @@ export default function Planner() {
                 </li>)}
               </ol>}
             </form>
+          </section>
+          <section className="surface section-pad" aria-labelledby="planner-fleet-title">
+            <div className="section-heading"><h2 id="planner-fleet-title">خودروها</h2><Truck size={21} aria-hidden="true" /></div>
+            {fleetError ? <>
+              <ErrorMessage error={fleetError} />
+              <button type="button" className="button secondary" onClick={loadFleet}>تلاش دوباره</button>
+            </> : !vehicles ? <p className="map-help" role="status">در حال بارگذاری خودروها…</p>
+              : vehicles.length === 0 ? <>
+                <p className="map-help">هنوز خودرویی در پروفایل ثبت نشده است.</p>
+                <a href="/profile" className="button secondary">مدیریت خودروها</a>
+              </> : <>
+                <p className="map-help" role="status">
+                  {vehicleIds.length ? `${fa(vehicleIds.length)} از ${fa(vehicles.length)} خودرو انتخاب شده است.` : "برای بهینه‌سازی دست‌کم یک خودرو انتخاب کنید."}
+                </p>
+                <ul className="planner-fleet-list">
+                  {vehicles.map((vehicle) => (
+                    <li key={vehicle.id}>
+                      <label className="planner-vehicle">
+                        <input type="checkbox" checked={vehicleIds.includes(vehicle.id)} onChange={() => toggleVehicle(vehicle.id)} disabled={Boolean(busy)} />
+                        <bdi>{fa(vehicle.name)}</bdi>
+                        <small>{decimal.format(vehicle.capacity)} بسته</small>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </>}
           </section>
           <section className="surface section-pad">
             <div className="section-heading"><h2>نقشه‌های ذخیره‌شده</h2><FolderOpen size={21} /></div>

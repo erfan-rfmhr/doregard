@@ -150,7 +150,26 @@ p { overflow-wrap: anywhere; }
 .feedback { display: flex; align-items: center; gap: 8px; border: var(--line) solid var(--border); border-radius: var(--shape-field); padding: 8px 12px; margin-block-end: 12px; background: var(--field); }
 .feedback svg { flex: none; }
 .error { color: var(--destructive); }
-.success { color: var(--success); }
+.error-dialog {
+  position: fixed; inset: 0; margin: auto; inline-size: min(440px, calc(100% - 32px));
+  max-block-size: calc(100% - 32px); overflow: auto; padding: 24px;
+  color: var(--popover-foreground); background: var(--popover);
+  border: var(--line) solid var(--border); border-radius: var(--shape-overlay);
+  box-shadow: var(--depth-overlay); backdrop-filter: var(--surface-filter);
+}
+.error-dialog::backdrop { background: color-mix(in oklch, var(--background) 72%, transparent); }
+.error-dialog h2 { display: flex; align-items: center; gap: 8px; }
+.error-dialog h2 svg { color: var(--destructive); flex: none; }
+.error-dialog p { margin-block: 12px 18px; }
+.success-toast {
+  position: fixed; inset-block-start: 16px; right: 16px; z-index: 1000;
+  display: flex; align-items: center; gap: 10px; max-inline-size: min(420px, calc(100vw - 32px));
+  padding: 8px 12px; color: var(--popover-foreground); background: var(--popover);
+  border: var(--line) solid var(--border); border-radius: var(--shape-overlay);
+  box-shadow: var(--depth-overlay); backdrop-filter: var(--surface-filter);
+}
+.success-toast > svg { color: var(--success); flex: none; }
+.success-toast .icon-button { margin-inline-start: auto; }
 .session-feedback { display: flex; align-items: center; gap: 12px; padding-block-start: 16px; }
 .session-feedback .feedback { margin: 0; }
 .auth-wrap { min-height: calc(100vh - 78px); display: grid; place-items: center; padding-block: 36px; }
@@ -160,6 +179,7 @@ p { overflow-wrap: anywhere; }
 .auth-card form > .button { width: 100%; }
 .auth-switch a { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
 .password-toggle { border: 0; background: transparent; margin-inline-end: -12px; }
+.map-panel { scroll-margin-block-start: 16px; }
 .map-shell { position: relative; isolation: isolate; border-radius: var(--shape-field); overflow: hidden; }
 .route-map { width: 100%; height: clamp(360px, 54vh, 620px); background: var(--map-street); cursor: crosshair; }
 .map-controls {
@@ -177,6 +197,15 @@ p { overflow-wrap: anywhere; }
 .map-help { margin-block-start: 8px; }
 .map-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-block-start: 12px; }
 .map-footer .map-help { margin: 0; }
+.planner-fleet-list { display: grid; gap: 4px; max-block-size: 240px; overflow-y: auto; padding: 4px; margin-block-start: 6px; }
+.planner-vehicle {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  min-block-size: 44px; padding: 6px 10px; border: var(--line) solid var(--border);
+  border-radius: var(--shape-field); background: var(--field); overflow-wrap: anywhere; cursor: pointer;
+}
+.planner-vehicle input { inline-size: 18px; block-size: 18px; accent-color: var(--primary); }
+.planner-vehicle:focus-within { outline: 2px solid var(--ring); outline-offset: -2px; }
+.planner-vehicle small { color: var(--muted-foreground); white-space: nowrap; }
 .depot-status { display: flex; align-items: center; gap: 6px; font-size: .875rem; margin-block-end: 12px; }
 .segmented { display: flex; flex-wrap: wrap; gap: 4px; }
 .segmented button {

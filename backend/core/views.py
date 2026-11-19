@@ -19,7 +19,7 @@ from rest_framework.views import APIView
 from .excel import workbook
 from .models import Result, User
 from .routing import RoutingError, plan
-from .serializers import CredentialsSerializer, ProfileSerializer, SaveResultSerializer, SavedMapSerializer, ScenarioSerializer, VehicleSerializer
+from .serializers import CredentialsSerializer, OptimizationSerializer, ProfileSerializer, SaveResultSerializer, SavedMapSerializer, VehicleSerializer
 
 
 def csrf_failure(request, reason=""):
@@ -167,15 +167,25 @@ class OptimizationView(APIView):
     throttle_scope = "optimization"
 
     def post(self, request):
-        serializer = ScenarioSerializer(data=request.data)
+        serializer = OptimizationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        scenario = serializer.validated_data.copy()
+        vehicle_ids = scenario.pop("vehicle_ids", None)
+        vehicles = request.user.vehicles.all()
+        if vehicle_ids is not None:
+            selected_ids = set(vehicle_ids)
+            fleet = list(vehicles.filter(pk__in=selected_ids))
+            if len(fleet) != len(selected_ids):
+                return Response({"detail": "برخی خودروهای انتخاب‌شده در ناوگان شما در دسترس نیستند."}, status=400)
+        else:
+            fleet = list(vehicles)
         try:
-            report = plan(serializer.validated_data, list(request.user.vehicles.all()), request.user.driver_cost_per_hour)
+            report = plan(scenario, fleet, request.user.driver_cost_per_hour)
         except RoutingError as error:
             return Response({"detail": str(error)}, status=error.status)
         report_id = uuid4().hex
         request.session["route_report"] = {
-            "id": report_id, "data": report, "owner": request.user.pk, "scenario": serializer.validated_data,
+            "id": report_id, "data": report, "owner": request.user.pk, "scenario": scenario,
         }
         return Response({"id": report_id, **report})
 
