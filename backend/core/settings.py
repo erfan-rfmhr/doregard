@@ -67,10 +67,23 @@ ROOT_URLCONF = "core.urls"
 WSGI_APPLICATION = "core.wsgi.application"
 AUTH_USER_MODEL = "core.User"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-DATABASES = {"default": {
-    "ENGINE": "django.db.backends.sqlite3",
-    "NAME": BASE_DIR / os.getenv("DJANGO_SQLITE_PATH", "db.sqlite3"),
-}}
+database_backend = os.getenv("DJANGO_DATABASE", "sqlite").lower()
+if database_backend == "sqlite":
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / os.getenv("DJANGO_SQLITE_PATH", "db.sqlite3"),
+    }}
+elif database_backend == "postgresql":
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.getenv("POSTGRES_DB", "dooregard"),
+        "USER": os.getenv("POSTGRES_USER", "dooregard"),
+        "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
+        "HOST": os.getenv("POSTGRES_HOST", "localhost"),
+        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+    }}
+else:
+    raise ImproperlyConfigured("DJANGO_DATABASE must be 'sqlite' or 'postgresql'.")
 LANGUAGE_CODE = "fa"
 TIME_ZONE = "Asia/Tehran"
 USE_TZ = True
