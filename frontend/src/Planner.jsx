@@ -335,7 +335,7 @@ export default function Planner() {
               <button type="button" className="button secondary" onClick={loadFleet}>تلاش دوباره</button>
             </> : !vehicles ? <p className="map-help" role="status">در حال بارگذاری خودروها…</p>
               : vehicles.length === 0 ? <>
-                <p className="map-help">هنوز خودرویی در پروفایل ثبت نشده است.</p>
+                <p className="map-help">هنوز خودرویی در داشبورد ثبت نشده است.</p>
                 <a href="/profile" className="button secondary">مدیریت خودروها</a>
               </> : <>
                 <p className="map-help" role="status">

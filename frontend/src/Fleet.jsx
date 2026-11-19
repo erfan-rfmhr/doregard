@@ -80,7 +80,7 @@ export default function Fleet() {
   return (
     <main className="container workspace">
       <div className="page-heading">
-        <p className="eyebrow"><Truck size={18} /> پروفایل</p>
+        <p className="eyebrow"><Truck size={18} /> داشبورد</p>
         <h1>ناوگان و هزینه‌ها</h1>
         <p>هزینه‌ها را به تومان وارد کنید. دوره گرد از این مقادیر برای مقایسهٔ مسیرها استفاده می‌کند.</p>
       </div>

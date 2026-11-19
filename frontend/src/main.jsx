@@ -130,7 +130,7 @@ function App() {
           <nav aria-label="ناوبری اصلی">
             {email ? <>
               <a href="/planner" aria-current={page === "/planner" ? "page" : undefined}><Navigation size={17} /> برنامه‌ریزی</a>
-              <a href="/profile" aria-current={page === "/profile" ? "page" : undefined}><Truck size={17} /> پروفایل</a>
+              <a href="/profile" aria-current={page === "/profile" ? "page" : undefined}><Truck size={17} /> داشبورد</a>
             </> : <a href="/" aria-current={page === "/" ? "page" : undefined}>خانه</a>}
             <a href="/guide" aria-current={page === "/guide" ? "page" : undefined}>راهنما</a>
           </nav>
