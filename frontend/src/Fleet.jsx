@@ -6,6 +6,7 @@ import { fa } from "./lib/utils";
 import { decimal, errorField, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
 const empty = { name: "", capacity: "", cost_per_km: "", fixed_cost: "0" };
+const wholeAmount = (value) => String(value).replace(/\.0+$/, "");
 const money = (value) => decimal.format(value) + " تومان";
 
 export default function Fleet() {
@@ -23,7 +24,7 @@ export default function Fleet() {
     Promise.all([api("/vehicles/"), api("/profile/")]).then(([fleet, profile]) => {
       if (!active) return;
       setVehicles(fleet);
-      setDriver(profile.driver_cost_per_hour);
+      setDriver(wholeAmount(profile.driver_cost_per_hour));
     }).catch((failure) => { if (active) setError({ scope: "load", failure }); });
     return () => { active = false; };
   }, [reload]);
@@ -45,7 +46,7 @@ export default function Fleet() {
     event.preventDefault();
     run("driver", async () => {
       const profile = await api("/profile/", { method: "PATCH", data: { driver_cost_per_hour: driver } });
-      setDriver(profile.driver_cost_per_hour);
+      setDriver(wholeAmount(profile.driver_cost_per_hour));
       setMessage("دستمزد راننده ذخیره شد.");
     });
   }
@@ -104,9 +105,9 @@ export default function Fleet() {
               </div>
               <div className="fields-grid">
                 <TextField label="نام خودرو" value={form.name} required maxLength={80} onChange={(e) => update("name", e.target.value)} error={errorField(vehicleError, "name")} />
-                <NumberField label="ظرفیت (بسته)" value={form.capacity} onChange={(value) => update("capacity", value)} integer error={errorField(vehicleError, "capacity")} />
-                <NumberField label="هزینهٔ هر کیلومتر (تومان)" value={form.cost_per_km} onChange={(value) => update("cost_per_km", value)} error={errorField(vehicleError, "cost_per_km")} />
-                <NumberField label="هزینهٔ ثابت هر سفر (تومان)" value={form.fixed_cost} onChange={(value) => update("fixed_cost", value)} error={errorField(vehicleError, "fixed_cost")} />
+                <NumberField grouped label="ظرفیت (بسته)" value={form.capacity} onChange={(value) => update("capacity", value)} integer error={errorField(vehicleError, "capacity")} />
+                <NumberField grouped integer label="هزینهٔ هر کیلومتر (تومان)" value={form.cost_per_km} onChange={(value) => update("cost_per_km", value)} error={errorField(vehicleError, "cost_per_km")} />
+                <NumberField grouped integer label="هزینهٔ ثابت هر سفر (تومان)" value={form.fixed_cost} onChange={(value) => update("fixed_cost", value)} error={errorField(vehicleError, "fixed_cost")} />
               </div>
               <ErrorMessage error={vehicleError} />
               <button className="button primary" disabled={Boolean(busy)}>{busy === "vehicle" ? "در حال ذخیره…" : "ذخیرهٔ خودرو"}</button>
@@ -118,7 +119,7 @@ export default function Fleet() {
                   <span className="feature-icon"><Truck size={20} /></span>
                   <div><strong><bdi>{fa(vehicle.name)}</bdi></strong><p>{decimal.format(vehicle.capacity)} بسته · {money(vehicle.cost_per_km)} بر کیلومتر · {money(vehicle.fixed_cost)} ثابت</p></div>
                   <div className="item-actions">
-                    <button className="icon-button" disabled={Boolean(busy)} aria-label={`ویرایش ${fa(vehicle.name)}`} onClick={() => { setForm({ ...vehicle, capacity: String(vehicle.capacity) }); setError(null); }}><Pencil size={17} /></button>
+                    <button className="icon-button" disabled={Boolean(busy)} aria-label={`ویرایش ${fa(vehicle.name)}`} onClick={() => { setForm({ ...vehicle, capacity: String(vehicle.capacity), cost_per_km: wholeAmount(vehicle.cost_per_km), fixed_cost: wholeAmount(vehicle.fixed_cost) }); setError(null); }}><Pencil size={17} /></button>
                     <button className="icon-button" disabled={Boolean(busy)} aria-label={`حذف ${fa(vehicle.name)}`} onClick={() => remove(vehicle)}><Trash2 size={17} /></button>
                   </div>
                 </li>)}
@@ -127,7 +128,7 @@ export default function Fleet() {
           <section className="surface section-pad">
             <div className="section-heading"><div><h2>دستمزد راننده</h2><p>این نرخ برای رانندگان همهٔ خودروها اعمال می‌شود.</p></div><Coins size={23} /></div>
             <form className="stack" onSubmit={saveDriver}>
-              <NumberField label="هزینهٔ هر ساعت رانندگی (تومان)" value={driver} onChange={setDriver} error={errorField(driverError, "driver_cost_per_hour")} />
+              <NumberField grouped integer label="هزینهٔ هر ساعت رانندگی (تومان)" value={driver} onChange={setDriver} error={errorField(driverError, "driver_cost_per_hour")} />
               <ErrorMessage error={driverError} />
               <button className="button primary" disabled={Boolean(busy)}>{busy === "driver" ? "در حال ذخیره…" : "ذخیرهٔ دستمزد"}</button>
             </form>

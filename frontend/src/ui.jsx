@@ -16,13 +16,31 @@ export function TextField({ label, hint, error, ...props }) {
   );
 }
 
-export function NumberField({ value, onChange, integer, ...props }) {
+export function NumberField({ value, onChange, integer, grouped = false, ...props }) {
+  const normalize = (text) => en(text).replaceAll("٫", ".").replace(/[٬,]/g, "");
+  const format = (text) => {
+    const parts = String(text).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, "٬");
+    return fa(parts.join("٫"));
+  };
+
   return (
     <TextField
-      {...props} value={value} required dir="ltr"
+      {...props} value={grouped ? format(value) : value} required dir="ltr"
       inputMode={integer ? "numeric" : "decimal"}
-      pattern={integer ? "[0-9]+" : "[0-9]+([.][0-9]{1,2})?"}
-      onChange={(event) => onChange(en(event.target.value).replaceAll("٫", ".").replaceAll("٬", ""))}
+      pattern={grouped
+        ? integer ? "[۰-۹]+(٬[۰-۹]{3})*" : "[۰-۹]+(٬[۰-۹]{3})*(٫[۰-۹]{1,2})?"
+        : integer ? "[0-9]+" : "[0-9]+([.][0-9]{1,2})?"}
+      onChange={(event) => {
+        const input = event.target;
+        const raw = normalize(input.value);
+        const position = normalize(input.value.slice(0, input.selectionStart)).length;
+        onChange(raw);
+        if (grouped) {
+          const formattedPosition = format(raw.slice(0, position)).length;
+          requestAnimationFrame(() => input.setSelectionRange(formattedPosition, formattedPosition));
+        }
+      }}
     />
   );
 }
