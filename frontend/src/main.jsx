@@ -8,10 +8,11 @@ import Home from "./Home";
 import Guide from "./Guide";
 import { Brand, errorField, ErrorMessage, TextField } from "./ui";
 
+const Profile = lazy(() => import("./Profile"));
 const Fleet = lazy(() => import("./Fleet"));
 const Planner = lazy(() => import("./Planner"));
 const accountRoutes = ["/login", "/register"];
-const privateRoutes = ["/planner", "/profile"];
+const privateRoutes = ["/planner", "/profile", "/dashboard"];
 
 function Account({ register, onLogin }) {
   const [visible, setVisible] = useState(false);
@@ -130,7 +131,8 @@ function App() {
           <nav aria-label="ناوبری اصلی">
             {email ? <>
               <a href="/planner" aria-current={page === "/planner" ? "page" : undefined}><Navigation size={17} /> برنامه‌ریزی</a>
-              <a href="/profile" aria-current={page === "/profile" ? "page" : undefined}><Truck size={17} /> داشبورد</a>
+              <a href="/dashboard" aria-current={page === "/dashboard" ? "page" : undefined}><Truck size={17} /> داشبورد</a>
+              <a href="/profile" aria-current={page === "/profile" ? "page" : undefined}>پروفایل</a>
             </> : <a href="/" aria-current={page === "/" ? "page" : undefined}>خانه</a>}
             <a href="/guide" aria-current={page === "/guide" ? "page" : undefined}>راهنما</a>
           </nav>
@@ -145,7 +147,7 @@ function App() {
         : !session ? sessionError ? null : <main className="container workspace"><p role="status">در حال بررسی نشست…</p></main>
           : accountRoutes.includes(page) && !email ? <Account key={page} register={page === "/register"} onLogin={signedIn} />
             : email && privateRoutes.includes(page) ? <Suspense fallback={<main className="container workspace"><p role="status">در حال بارگذاری…</p></main>}>
-              {page === "/profile" ? <Fleet /> : <Planner />}
+              {page === "/profile" ? <Profile /> : page === "/dashboard" ? <Fleet /> : <Planner />}
             </Suspense>
               : privateRoutes.includes(page) || accountRoutes.includes(page) ? null
                 : <main className="container workspace"><h1>صفحه پیدا نشد</h1><a className="button secondary" href="/">بازگشت به خانه</a></main>}

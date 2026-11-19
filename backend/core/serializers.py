@@ -18,6 +18,8 @@ class CredentialsSerializer(serializers.Serializer):
 
 
 class ProfileSerializer(serializers.Serializer):
+    email = serializers.EmailField(read_only=True)
+    date_joined = serializers.DateTimeField(read_only=True)
     driver_cost_per_hour = amount()
 
 

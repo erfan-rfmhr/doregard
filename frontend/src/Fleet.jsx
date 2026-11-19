@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Coins, Pencil, Plus, Trash2, Truck, X } from "lucide-react";
 import { api } from "./api";
+import DashboardMaps from "./DashboardMaps";
 import { fa } from "./lib/utils";
 import { decimal, errorField, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
@@ -133,6 +134,7 @@ export default function Fleet() {
           </section>
         </div>
       )}
+      <DashboardMaps />
     </main>
   );
 }

@@ -4,26 +4,8 @@ import { api, downloadReport } from "./api";
 import MapView, { routeColor } from "./MapView";
 import ResultHistory from "./ResultHistory";
 import { en, fa } from "./lib/utils";
-import { decimal, ErrorDialog, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
+import { decimal, DeleteMapDialog, ErrorDialog, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
-function DeleteMapDialog({ map, onCancel, onConfirm }) {
-  const dialog = useRef(null);
-
-  useEffect(() => {
-    dialog.current.showModal();
-  }, []);
-
-  return (
-    <dialog ref={dialog} className="error-dialog" aria-labelledby="delete-map-title" aria-describedby="delete-map-description" onClose={onCancel}>
-      <h2 id="delete-map-title">نقشه حذف شود؟</h2>
-      <p id="delete-map-description">نقشهٔ «{fa(map.name)}» و نتایج ذخیره‌شدهٔ آن حذف می‌شوند.</p>
-      <div className="saved-map-actions">
-        <button type="button" className="button destructive-button" onClick={onConfirm}>حذف نقشه</button>
-        <button type="button" className="button secondary" autoFocus onClick={() => dialog.current.close()}>انصراف</button>
-      </div>
-    </dialog>
-  );
-}
 
 const emptyRoutes = [];
 const maxStops = 50;
@@ -111,7 +93,15 @@ export default function Planner() {
     setMapError(null);
     setMapLoading(true);
     try {
-      setMaps(await api("/maps/"));
+      const items = await api("/maps/");
+      setMaps(items);
+      const requestedId = new URLSearchParams(window.location.search).get("map");
+      if (requestedId) {
+        const map = items.find((item) => String(item.id) === requestedId);
+        if (map) restore(map);
+        else showError("نقشهٔ انتخاب‌شده در دسترس نیست.");
+        window.history.replaceState({}, "", "/planner");
+      }
     } catch (failure) {
       setMapError(failure);
     } finally {
@@ -336,7 +326,7 @@ export default function Planner() {
             </> : !vehicles ? <p className="map-help" role="status">در حال بارگذاری خودروها…</p>
               : vehicles.length === 0 ? <>
                 <p className="map-help">هنوز خودرویی در داشبورد ثبت نشده است.</p>
-                <a href="/profile" className="button secondary">مدیریت خودروها</a>
+                <a href="/dashboard" className="button secondary">مدیریت خودروها</a>
               </> : <>
                 <p className="map-help" role="status">
                   {vehicleIds.length ? `${fa(vehicleIds.length)} از ${fa(vehicles.length)} خودرو انتخاب شده است.` : "برای بهینه‌سازی دست‌کم یک خودرو انتخاب کنید."}

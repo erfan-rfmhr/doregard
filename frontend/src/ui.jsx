@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { AlertCircle, CheckCircle2, Route, X } from "lucide-react";
 import { Field, Input } from "./Input";
-import { en } from "./lib/utils";
+import { en, fa } from "./lib/utils";
 
 export function Brand() {
   return <span className="brand"><span className="brand-mark"><Route size={22} /></span>دوره گرد</span>;
@@ -73,3 +73,23 @@ export function SuccessToast({ message, onDismiss }) {
     </div>
   );
 }
+
+export function DeleteMapDialog({ map, onCancel, onConfirm }) {
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+
+  return (
+    <dialog ref={dialog} className="error-dialog" aria-labelledby="delete-map-title" aria-describedby="delete-map-description" onClose={onCancel}>
+      <h2 id="delete-map-title">نقشه حذف شود؟</h2>
+      <p id="delete-map-description">نقشهٔ «{fa(map.name)}» و نتایج ذخیره‌شدهٔ آن حذف می‌شوند.</p>
+      <div className="saved-map-actions">
+        <button type="button" className="button destructive-button" onClick={onConfirm}>حذف نقشه</button>
+        <button type="button" className="button secondary" autoFocus onClick={() => dialog.current.close()}>انصراف</button>
+      </div>
+    </dialog>
+  );
+}
+
