@@ -44,6 +44,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -84,3 +85,5 @@ REST_FRAMEWORK = {
 OSRM_BASE_URL = os.getenv("OSRM_BASE_URL", "http://localhost:5000")
 OSRM_TIMEOUT_SECONDS = float(os.getenv("OSRM_TIMEOUT_SECONDS", "15"))
 ROUTING_SOLVE_SECONDS = int(os.getenv("ROUTING_SOLVE_SECONDS", "3"))
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
