@@ -391,7 +391,7 @@ export default function Planner({ email }) {
             })}
           />}
         </div>
-        <div className="stack">
+        <div className="planner-sidebar" role="region" aria-label="ایستگاه‌ها، خودروها و نقشه‌های ذخیره‌شده" tabIndex={0}>
           <section className="surface section-pad">
             <div className="section-heading"><h2>ایستگاه‌ها</h2><span className="count">{fa(stops.length)}</span></div>
             <form id="route-destinations" className="stack" onSubmit={optimize}>
@@ -404,7 +404,7 @@ export default function Planner({ email }) {
                   }} />
               </div> : <p className="depot-status"><MapPin size={17} /> مبدأ را روی نقشه مشخص کنید.</p>}
               {stops.length > 0 && <h3>مقصدها</h3>}
-              {stops.length > 0 && <ol className="stop-list">
+              {stops.length > 0 && <ol className={`stop-list${stops.length > 3 ? " list-scroll" : ""}`} tabIndex={stops.length > 3 ? 0 : undefined} aria-label="فهرست مقصدها">
                 {stops.map((stop, i) => <li key={i} className="stop-row">
                   <span className="count">{fa(i + 1)}</span>
                   <TextField label="نام مقصد" aria-label={`نام مقصد ${fa(i + 1)}`} required maxLength={80} disabled={Boolean(busy)} value={stop.name} onChange={(e) => changeStops(stops.map((item, index) => index === i ? { ...item, name: e.target.value } : item))} />
@@ -427,7 +427,7 @@ export default function Planner({ email }) {
                 <p className="map-help" role="status">
                   {vehicleIds.length ? `${fa(vehicleIds.length)} از ${fa(vehicles.length)} خودرو انتخاب شده است.` : "برای بهینه‌سازی دست‌کم یک خودرو انتخاب کنید."}
                 </p>
-                <ul className="planner-fleet-list">
+                <ul className={`planner-fleet-list${vehicles.length > 3 ? " list-scroll" : ""}`} tabIndex={vehicles.length > 3 ? 0 : undefined} aria-label="فهرست خودروها">
                   {vehicles.map((vehicle) => (
                     <li key={vehicle.id}>
                       <label className="planner-vehicle">
@@ -454,7 +454,7 @@ export default function Planner({ email }) {
               />
               {matchingMaps.length > 0 ? <>
                 {query && <p className="sr-only" role="status">{fa(matchingMaps.length)} نقشه پیدا شد.</p>}
-                <ul className="saved-map-list" aria-label="نقشه‌های مطابق جست‌وجو">
+                <ul className={`saved-map-list${matchingMaps.length > 3 ? " list-scroll" : ""}`} tabIndex={matchingMaps.length > 3 ? 0 : undefined} aria-label="نقشه‌های مطابق جست‌وجو">
                   {matchingMaps.map((item) => (
                     <li key={item.id} className="saved-map-row">
                       <button
