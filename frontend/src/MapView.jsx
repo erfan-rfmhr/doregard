@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
+import { renderToStaticMarkup } from "react-dom/server";
 import "leaflet/dist/leaflet.css";
-import { Crosshair, Minus, Plus } from "lucide-react";
+import { Crosshair, House, Minus, Plus } from "lucide-react";
 import { fa } from "./lib/utils";
 
 const center = [
@@ -16,7 +17,11 @@ export const routeColor = (index) => `var(--route-${index % 6 + 1})`;
 
 function marker(point, label, caption, depot) {
   const pin = document.createElement("span");
-  pin.textContent = label;
+  if (depot) {
+    pin.innerHTML = renderToStaticMarkup(<House size={19} aria-hidden="true" />);
+  } else {
+    pin.textContent = label;
+  }
   return L.marker([point.lat, point.lng], {
     keyboard: false,
     title: caption,
@@ -59,7 +64,7 @@ export default function MapView({ depot, stops, routes, onPick, revision, disabl
     routes.forEach((route, i) => L.polyline(route.geometry, {
       color: routeColor(i), opacity: 0.96, weight: 5, interactive: false,
     }).addTo(layers.current));
-    if (depot) marker(depot, "م", "مبدأ", true).addTo(layers.current);
+    if (depot) marker(depot, "", "مبدأ", true).addTo(layers.current);
     stops.forEach((stop, i) => marker(stop, fa(i + 1), stop.name, false).addTo(layers.current));
   }, [depot, stops, routes]);
 
