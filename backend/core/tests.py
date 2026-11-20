@@ -156,6 +156,8 @@ class DooregardTests(APITestCase):
         result = response.data
         self.assertEqual([route["vehicle_id"] for route in result["routes"]], vehicle_ids[:2])
         self.assertEqual(result["cost"], 124)
+        self.assertIsNotNone(result["baseline_cost"])
+        self.assertGreater(result["baseline_cost"], 0)
         self.assertEqual(result["seconds"], 2160)
         self.assertEqual(result["kilometers"], 8)
         self.assertEqual([(r["load"], r["cost"]) for r in result["routes"]], [(3, 49), (2, 75)])
@@ -164,6 +166,8 @@ class DooregardTests(APITestCase):
         self.assertEqual(report.status_code, 200)
         file = load_workbook(BytesIO(b"".join(report.streaming_content)))
         self.assertEqual(file["خلاصه"]["D2"].value, 124)
+        self.assertEqual(file["خلاصه"]["E2"].value, result["baseline_cost"])
+        self.assertAlmostEqual(file["خلاصه"]["F2"].value, result["baseline_cost"] - result["cost"])
         self.assertEqual(file["مسیر خودروها"]["A3"].data_type, "s")
         self.assertEqual(file["ترتیب توقف‌ها"]["C6"].value, "=1+1")
 

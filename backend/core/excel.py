@@ -21,6 +21,12 @@ def workbook(report):
     totals.append(["خودروهای فعال", "مسافت (کیلومتر)", "زمان رانندگی (دقیقه)", "هزینه (تومان)"])
     totals.append([len(report["routes"]), report["kilometers"], report["seconds"] / 60, report["cost"]])
 
+    if report.get("baseline_cost") is not None:
+        totals.cell(1, 5, "هزینهٔ مبنا (تومان)")
+        totals.cell(1, 6, "تفاوت هزینه (تومان)")
+        totals.cell(2, 5, report["baseline_cost"])
+        totals.cell(2, 6, round(report["baseline_cost"] - report["cost"], 2))
+
     vehicles = book.create_sheet("مسیر خودروها")
     vehicles.append(["خودرو", "ظرفیت (بسته)", "بار (بسته)", "مسافت (کیلومتر)", "زمان رانندگی (دقیقه)", "هزینه (تومان)"])
 
@@ -44,7 +50,7 @@ def workbook(report):
         for column in sheet.columns:
             width = max(len(str(cell.value)) for cell in column)
             sheet.column_dimensions[get_column_letter(column[0].column)].width = min(52, max(14, width + 4))
-    for sheet, columns in ((totals, "BCD"), (vehicles, "DEF")):
+    for sheet, columns in ((totals, "BCDEF"), (vehicles, "DEF")):
         for column in columns:
             for cell in sheet[column][1:]:
                 cell.number_format = "#,##0.00"

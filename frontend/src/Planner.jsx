@@ -34,6 +34,14 @@ function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
       {mapName
         ? <p className="map-help">نقشهٔ «{fa(mapName)}»{report.result_id && ". نتیجه ذخیره شده است."}</p>
         : <p className="map-help">برای ذخیرهٔ نتیجه، ابتدا نقشهٔ فعلی را ذخیره کنید.</p>}
+      {report.baseline_cost != null && <div className="cost-comparison">
+        <div><span>هزینهٔ مبنا</span><strong>{decimal.format(report.baseline_cost)} تومان</strong></div>
+        <div><span>هزینهٔ بهینه‌شده</span><strong>{decimal.format(report.cost)} تومان</strong></div>
+        <div><span>تفاوت هزینه (مبنا منهای بهینه)</span><strong>{decimal.format(report.baseline_cost - report.cost)} تومان</strong></div>
+      </div>}
+      <p className="map-help">{report.baseline_cost == null
+        ? "مقایسهٔ هزینهٔ مبنا برای این نتیجه در دسترس نیست."
+        : "مسیر مبنا ترتیب ورود مقصدها را با رعایت ظرفیت ترجیح می‌دهد. تفاوت منفی یعنی مسیر بهینه‌شده هزینهٔ بیشتری دارد."}</p>
       <div className="report-totals">
         <span><Truck size={18} />{fa(report.routes.length)} خودروی فعال</span>
         <span><Route size={18} />{decimal.format(report.kilometers)} کیلومتر</span>

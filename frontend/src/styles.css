@@ -330,3 +330,8 @@ p { overflow-wrap: anywhere; }
 .vehicle-type-field label span { color: var(--muted-foreground); }
 .vehicle-type-field select { min-height: 44px; padding: 6px 12px; border: var(--line-field) solid var(--input); border-radius: var(--shape-field); background: var(--field); width: 100%; }
 .vehicle-type-field option { background: var(--background); }
+
+.cost-comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 12px; }
+.cost-comparison div { display: grid; gap: 4px; padding: 12px; background: var(--secondary); border-radius: var(--shape-control); overflow-wrap: anywhere; }
+.cost-comparison span { color: var(--muted-foreground); font-size: .85rem; }
+@media (max-width: 660px) { .cost-comparison { grid-template-columns: 1fr; } }

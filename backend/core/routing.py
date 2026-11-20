@@ -84,6 +84,43 @@ def plan(scenario, fleet, hourly_rate):
     if assignment is None:
         raise RoutingError("با ظرفیت فعلی مسیر قابل اجرایی پیدا نشد. تعداد بسته‌ها یا ناوگان را بررسی کنید.")
 
+    # The demo's baseline prefers earlier-entered destinations while enforcing capacity.
+    baseline_model = pywrapcp.RoutingModel(manager)
+    baseline_arc = baseline_model.RegisterTransitCallback(
+        lambda a, b: manager.IndexToNode(b)
+    )
+    baseline_model.SetArcCostEvaluatorOfAllVehicles(baseline_arc)
+    baseline_demand = baseline_model.RegisterUnaryTransitCallback(lambda i: demands[manager.IndexToNode(i)])
+    baseline_model.AddDimensionWithVehicleCapacity(baseline_demand, 0, capacities, True, "Capacity")
+    for index, vehicle in enumerate(fleet):
+        baseline_model.SetFixedCostOfVehicle(round(vehicle.fixed_cost * 100), index)
+    baseline_params = pywrapcp.DefaultRoutingSearchParameters()
+    baseline_params.first_solution_strategy = routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC
+    baseline_params.time_limit.seconds = settings.ROUTING_SOLVE_SECONDS
+    baseline_assignment = baseline_model.SolveWithParameters(baseline_params)
+    baseline_cost = None
+    if baseline_assignment:
+        baseline_cost = Decimal(0)
+        for index, vehicle in enumerate(fleet):
+            if not baseline_model.IsVehicleUsed(baseline_assignment, index):
+                continue
+            cursor = baseline_model.Start(index)
+            nodes = [0]
+            while not baseline_model.IsEnd(cursor):
+                cursor = baseline_assignment.Value(baseline_model.NextVar(cursor))
+                nodes.append(manager.IndexToNode(cursor))
+            data = osrm("route", [points[node] for node in nodes], overview="false", geometries="geojson", continue_straight="false")
+            try:
+                road = data["routes"][0]
+                distance, duration = road["distance"], road["duration"]
+            except (KeyError, IndexError, TypeError) as exc:
+                raise RoutingError("پاسخ مسیر مبنا نامعتبر است.", 503) from exc
+            if not all(map(valid_measurement, (distance, duration))):
+                raise RoutingError("پاسخ مسیر مبنا نامعتبر است.", 503)
+            cost = (Decimal(str(distance)) / 1000 * vehicle.cost_per_km
+                    + Decimal(str(duration)) / 3600 * hourly_rate + vehicle.fixed_cost)
+            baseline_cost += round(cost, 2)
+
     routes = []
     for index, vehicle in enumerate(fleet):
         if not model.IsVehicleUsed(assignment, index):
@@ -125,6 +162,7 @@ def plan(scenario, fleet, hourly_rate):
         })
     return {
         "routes": routes,
+        "baseline_cost": float(baseline_cost) if baseline_cost is not None else None,
         "kilometers": round(sum(route["kilometers"] for route in routes), 3),
         "seconds": sum(route["seconds"] for route in routes),
         "cost": round(sum(route["cost"] for route in routes), 2),
