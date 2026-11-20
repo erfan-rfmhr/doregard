@@ -68,7 +68,12 @@ function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
   );
 }
 
-export default function Planner() {
+export default function Planner({ email }) {
+  const onboardingKey = `planner-onboarding:${email}`;
+  const [onboarding, setOnboarding] = useState(() => {
+    try { return localStorage.getItem(onboardingKey) !== "done"; } catch { return true; }
+  });
+  const [completedResult, setCompletedResult] = useState(false);
   const [depot, setDepot] = useState(null);
   const [stops, setStops] = useState([]);
   const [mode, setMode] = useState("depot");
@@ -97,6 +102,24 @@ export default function Planner() {
   const query = mapSearchText(mapQuery);
   const matchingMaps = maps.filter((item) => mapSearchText(item.name).includes(query));
   const selectedMap = matchingMaps.find((item) => String(item.id) === mapId);
+  const steps = [
+    { label: "افزودن خودرو", done: Boolean(vehicles?.length), description: "در داشبورد خودرو، ظرفیت و هزینه‌ها را ثبت کنید.", href: "/dashboard" },
+    { label: "تعیین مبدأ", done: Boolean(depot), description: "«تعیین مبدأ» را انتخاب کنید و نقطهٔ شروع را روی نقشه بزنید.", target: "planner-map" },
+    { label: "افزودن مقصدها", done: stops.length > 0 && stops.every((stop) => stop.name.trim() && /^[0-9]+$/.test(stop.demand) && Number(stop.demand) > 0 && Number(stop.demand) <= 1000000), description: "مقصدها را روی نقشه اضافه کنید و تعداد بستهٔ هر مقصد را وارد کنید.", target: "planner-map" },
+    { label: "انتخاب خودروها", done: vehicleIds.length > 0, description: "خودروهای در دسترس را انتخاب کنید و ظرفیت آن‌ها را بررسی کنید.", target: "planner-fleet-title" },
+    { label: "بهینه‌سازی مسیرها", done: Boolean(report), description: "دکمهٔ بهینه‌سازی زیر نقشه را بزنید و هزینهٔ مبنا و بهینه‌شده را مقایسه کنید.", target: "planner-map" },
+    { label: "ذخیره یا دریافت گزارش", done: completedResult, description: "نقشه و نتیجه را ذخیره کنید یا گزارش اکسل بگیرید.", target: report ? "route-report-title" : "planner-map" },
+  ];
+  const currentStep = steps.findIndex((step) => !step.done);
+  function dismissOnboarding() {
+    try { localStorage.setItem(onboardingKey, "done"); } catch { /* Continue without persistence. */ }
+    setOnboarding(false);
+  }
+  function restartOnboarding() {
+    try { localStorage.removeItem(onboardingKey); } catch { /* Continue without persistence. */ }
+    setCompletedResult(false);
+    setOnboarding(true);
+  }
 
   async function loadMaps() {
     setMapError(null);
@@ -212,6 +235,7 @@ export default function Planner() {
         method: "POST", data: { optimization_id: report.id },
       });
       setReport(saved);
+      setCompletedResult(true);
       setResultVersion((version) => version + 1);
       setNotice("نتیجهٔ بهینه‌سازی ذخیره شد.");
     });
@@ -285,12 +309,32 @@ export default function Planner() {
         <h1>برنامه‌ریزی مسیر</h1>
         <p>مبدأ و مقصدها را روی نقشه مشخص کنید. خودروها پس از آخرین توقف به مبدأ برمی‌گردند.</p>
       </div>
+      {onboarding ? <section className="surface section-pad onboarding" aria-labelledby="onboarding-title">
+        <div className="section-heading">
+          <div><h2 id="onboarding-title">شروع برنامه‌ریزی</h2><p>برای آماده‌کردن اولین برنامه این مراحل را دنبال کنید.</p></div>
+          <button type="button" className="button quiet" onClick={dismissOnboarding}>بستن راهنما</button>
+        </div>
+        <ol className="onboarding-steps">
+          {steps.map((step, index) => <li key={step.label} className={index === currentStep ? "onboarding-current" : ""}>
+            <span aria-hidden="true">{step.done ? "✓" : fa(index + 1)}</span>
+            <span>{step.label}{step.done && <span className="sr-only">، انجام شد</span>}</span>
+          </li>)}
+        </ol>
+        {currentStep < 0 ? <div className="onboarding-next"><p>برنامهٔ شما آماده است.</p><button className="button primary" onClick={dismissOnboarding}>پایان راهنما</button></div>
+          : <div className="onboarding-next">
+            <p>{steps[currentStep].description}</p>
+            {steps[currentStep].href
+              ? <a className="button secondary" href={steps[currentStep].href}>رفتن به داشبورد</a>
+              : <button type="button" className="button secondary" onClick={() => document.getElementById(steps[currentStep].target)?.scrollIntoView({ block: "start" })}>رفتن به مرحله</button>}
+          </div>}
+        <a className="guide-inline-link" href="/guide">راهنمای کامل</a>
+      </section> : <button type="button" className="button secondary onboarding-restart" onClick={restartOnboarding}>راهنمای شروع برنامه‌ریزی</button>}
       {error && <ErrorDialog error={error.message} onDismiss={dismissError} />}
       {mapToDelete && <DeleteMapDialog map={mapToDelete} onCancel={() => setMapToDelete(null)} onConfirm={() => removeMap(mapToDelete)} />}
       {notice && <SuccessToast message={notice} onDismiss={clearNotice} />}
       <div className="planner-grid">
         <div className="planner-main">
-          <section ref={mapSection} className="surface section-pad map-panel">
+          <section id="planner-map" ref={mapSection} className="surface section-pad map-panel">
             <div className="section-heading">
               <h2>نقشهٔ پخش</h2>
               <div className="segmented" aria-label="نوع نقطه">
@@ -309,7 +353,10 @@ export default function Planner() {
           {report && <Report
             sectionRef={reportSection} report={report} busy={busy} onSave={saveResult}
             mapName={maps.find((item) => item.id === (report.saved_map_id ?? activeMapId))?.name}
-            onDownload={() => run("download", () => downloadReport(report))}
+            onDownload={() => run("download", async () => {
+              await downloadReport(report);
+              setCompletedResult(true);
+            })}
           />}
         </div>
         <div className="stack">

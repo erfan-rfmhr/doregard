@@ -147,7 +147,7 @@ function App() {
         : !session ? sessionError ? null : <main className="container workspace"><p role="status">در حال بررسی نشست…</p></main>
           : accountRoutes.includes(page) && !email ? <Account key={page} register={page === "/register"} onLogin={signedIn} />
             : email && privateRoutes.includes(page) ? <Suspense fallback={<main className="container workspace"><p role="status">در حال بارگذاری…</p></main>}>
-              {page === "/profile" ? <Profile /> : page === "/dashboard" ? <Fleet /> : <Planner />}
+              {page === "/profile" ? <Profile /> : page === "/dashboard" ? <Fleet /> : <Planner email={email} />}
             </Suspense>
               : privateRoutes.includes(page) || accountRoutes.includes(page) ? null
                 : <main className="container workspace"><h1>صفحه پیدا نشد</h1><a className="button secondary" href="/">بازگشت به خانه</a></main>}
