@@ -195,7 +195,8 @@ p { overflow-wrap: anywhere; }
 .leaflet-marker-icon.depot-pin { background: var(--primary); color: var(--primary-foreground); }
 .map-help, .depot-status { color: var(--muted-foreground); }
 .map-help { margin-block-start: 8px; }
-.map-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-block-start: 12px; }
+.map-footer { display: grid; gap: 8px; margin-block-start: 12px; }
+.map-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .map-footer .map-help { margin: 0; }
 .planner-fleet-list { display: grid; gap: 4px; max-block-size: 240px; overflow-y: auto; padding: 4px; margin-block-start: 6px; }
 .planner-vehicle {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, Clock3, Download, FolderOpen, MapPin, MapPinPlus, Navigation, Route, Save, Trash2, Truck, Wallet } from "lucide-react";
+import { Check, ChevronLeft, Clock3, Download, Eraser, FolderOpen, MapPin, MapPinPlus, Navigation, Route, Save, Trash2, Truck, Wallet } from "lucide-react";
 import { api, downloadReport } from "./api";
 import MapView, { routeColor } from "./MapView";
 import ResultHistory from "./ResultHistory";
@@ -7,6 +7,20 @@ import { en, fa } from "./lib/utils";
 import { vehicleTypes } from "./lib/vehicleTypes";
 import { decimal, DeleteMapDialog, ErrorDialog, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
+
+function ClearMapDialog({ onCancel, onConfirm }) {
+  const dialog = useRef(null);
+  useEffect(() => { dialog.current.showModal(); }, []);
+
+  return <dialog ref={dialog} className="error-dialog" aria-labelledby="clear-map-title" aria-describedby="clear-map-description" onClose={onCancel}>
+    <h2 id="clear-map-title">نقشه پاک شود؟</h2>
+    <p id="clear-map-description">مبدأ، مقصدها و گزارش فعلی از صفحه پاک می‌شوند. نقشه‌های ذخیره‌شده در دسترس می‌مانند.</p>
+    <div className="saved-map-actions">
+      <button type="button" className="button destructive-button" onClick={onConfirm}>پاک کردن نقشه</button>
+      <button type="button" className="button secondary" autoFocus onClick={() => dialog.current.close()}>انصراف</button>
+    </div>
+  </dialog>;
+}
 
 const emptyRoutes = [];
 const maxStops = 50;
@@ -75,6 +89,7 @@ export default function Planner({ email }) {
   });
   const [completedResult, setCompletedResult] = useState(false);
   const [depot, setDepot] = useState(null);
+  const [clearing, setClearing] = useState(false);
   const [stops, setStops] = useState([]);
   const [mode, setMode] = useState("depot");
   const [maps, setMaps] = useState([]);
@@ -292,6 +307,19 @@ export default function Planner({ email }) {
     });
   }
 
+  function clearMap() {
+    setClearing(false);
+    setDepot(null);
+    setStops([]);
+    setReport(null);
+    setActiveMapId(null);
+    setMapId("");
+    setName("");
+    setMode("depot");
+    setError(null);
+    setNotice("نقشه پاک شد.");
+  }
+
   function optimize(event) {
     event.preventDefault();
     if (busy || !depot || !stops.length || !vehicleIds.length) return;
@@ -329,6 +357,7 @@ export default function Planner({ email }) {
           </div>}
         <a className="guide-inline-link" href="/guide">راهنمای کامل</a>
       </section> : <button type="button" className="button secondary onboarding-restart" onClick={restartOnboarding}>راهنمای شروع برنامه‌ریزی</button>}
+      {clearing && <ClearMapDialog onCancel={() => setClearing(false)} onConfirm={clearMap} />}
       {error && <ErrorDialog error={error.message} onDismiss={dismissError} />}
       {mapToDelete && <DeleteMapDialog map={mapToDelete} onCancel={() => setMapToDelete(null)} onConfirm={() => removeMap(mapToDelete)} />}
       {notice && <SuccessToast message={notice} onDismiss={clearNotice} />}
@@ -345,9 +374,12 @@ export default function Planner({ email }) {
             <MapView depot={depot} stops={stops} routes={report?.routes || emptyRoutes} onPick={pick} revision={revision} disabled={Boolean(busy)} />
             <div className="map-footer">
               <p className="map-help">{mode === "depot" ? "برای تعیین مبدأ، نقطه‌ای روی نقشه انتخاب کنید." : "برای افزودن مقصد، نقطه‌ای روی نقشه انتخاب کنید."}</p>
+              <div className="map-actions">
+              <button type="button" className="button secondary" disabled={(!depot && !stops.length) || Boolean(busy)} onClick={() => setClearing(true)}><Eraser size={18} /> پاک کردن نقشه</button>
               <button type="submit" form="route-destinations" className="button primary" disabled={!depot || !stops.length || !vehicleIds.length || Boolean(busy)}>
                 <Route size={19} /> {busy === "optimizing" ? "در حال محاسبهٔ مسیرها…" : "بهینه‌سازی مسیرها"}
               </button>
+              </div>
             </div>
           </section>
           {report && <Report
