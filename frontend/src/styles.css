@@ -345,3 +345,6 @@ p { overflow-wrap: anywhere; }
 .onboarding-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-block-start: 14px; }
 .onboarding-restart { margin-block-end: 16px; }
 #planner-fleet-title, #route-report-title { scroll-margin-block-start: 16px; }
+
+.map-instruction { margin-block: 0 12px; min-height: 26px; }
+.origin-station { padding: 10px; border: var(--line) solid var(--border); border-radius: var(--shape-field); background: var(--field); }

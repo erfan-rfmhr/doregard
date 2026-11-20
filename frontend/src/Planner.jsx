@@ -202,7 +202,7 @@ export default function Planner({ email }) {
     if (busy) return;
     const point = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
     if (mode === "depot") {
-      setDepot(point);
+      setDepot({ ...point, name: depot?.name || "مبدأ" });
       setActiveMapId(null);
       setReport(null);
       setNotice("");
@@ -366,6 +366,7 @@ export default function Planner({ email }) {
           <section id="planner-map" ref={mapSection} className="surface section-pad map-panel">
             <div className="section-heading">
               <h2>نقشهٔ پخش</h2>
+              <p className="map-help map-instruction">{mode === "depot" ? "برای تعیین مبدأ، نقطه‌ای روی نقشه انتخاب کنید." : "برای افزودن مقصد، نقطه‌ای روی نقشه انتخاب کنید."}</p>
               <div className="segmented" aria-label="نوع نقطه">
                 <button type="button" aria-pressed={mode === "depot"} disabled={Boolean(busy)} onClick={() => setMode("depot")}><MapPin size={16} /> تعیین مبدأ</button>
                 <button type="button" aria-pressed={mode === "stop"} disabled={Boolean(busy)} onClick={() => setMode("stop")}><MapPinPlus size={16} /> افزودن مقصد</button>
@@ -373,7 +374,6 @@ export default function Planner({ email }) {
             </div>
             <MapView depot={depot} stops={stops} routes={report?.routes || emptyRoutes} onPick={pick} revision={revision} disabled={Boolean(busy)} />
             <div className="map-footer">
-              <p className="map-help">{mode === "depot" ? "برای تعیین مبدأ، نقطه‌ای روی نقشه انتخاب کنید." : "برای افزودن مقصد، نقطه‌ای روی نقشه انتخاب کنید."}</p>
               <div className="map-actions">
               <button type="button" className="button secondary" disabled={(!depot && !stops.length) || Boolean(busy)} onClick={() => setClearing(true)}><Eraser size={18} /> پاک کردن نقشه</button>
               <button type="submit" form="route-destinations" className="button primary" disabled={!depot || !stops.length || !vehicleIds.length || Boolean(busy)}>
@@ -393,9 +393,17 @@ export default function Planner({ email }) {
         </div>
         <div className="stack">
           <section className="surface section-pad">
-            <div className="section-heading"><h2>مقصدها</h2><span className="count">{fa(stops.length)}</span></div>
-            <p className="depot-status"><MapPin size={17} /> {depot ? "مبدأ مشخص شده است." : "مبدأ را روی نقشه مشخص کنید."}</p>
+            <div className="section-heading"><h2>ایستگاه‌ها</h2><span className="count">{fa(stops.length)}</span></div>
             <form id="route-destinations" className="stack" onSubmit={optimize}>
+              {depot ? <div className="origin-station">
+                <TextField label="نام ایستگاه مبدأ" value={depot.name ?? "مبدأ"} required maxLength={80} disabled={Boolean(busy)}
+                  onChange={(event) => {
+                    setDepot({ ...depot, name: event.target.value });
+                    setActiveMapId(null);
+                    setReport(null);
+                  }} />
+              </div> : <p className="depot-status"><MapPin size={17} /> مبدأ را روی نقشه مشخص کنید.</p>}
+              {stops.length > 0 && <h3>مقصدها</h3>}
               {stops.length > 0 && <ol className="stop-list">
                 {stops.map((stop, i) => <li key={i} className="stop-row">
                   <span className="count">{fa(i + 1)}</span>

@@ -117,7 +117,8 @@ class SavedMapViewSet(OwnedResources):
         pending = pending_report(request, optimization_id.hex)
         if not pending:
             return Response({"detail": "نتیجه در نشست فعلی در دسترس نیست. مسیر را دوباره محاسبه کنید."}, status=404)
-        if pending.get("scenario") != {"depot": saved_map.depot, "stops": saved_map.stops}:
+        saved_depot = {**saved_map.depot, "name": saved_map.depot.get("name", "مبدأ")} if saved_map.depot else None
+        if pending.get("scenario") != {"depot": saved_depot, "stops": saved_map.stops}:
             return Response({"detail": "نقاط این نتیجه با نقشهٔ ذخیره‌شده یکسان نیستند."}, status=409)
 
         result, created = Result.objects.get_or_create(

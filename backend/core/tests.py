@@ -6,7 +6,7 @@ from openpyxl import load_workbook
 from rest_framework.test import APIClient, APITestCase
 
 ORIGIN = "http://localhost:5173"
-DEPOT = {"lat": 35.6892, "lng": 51.389}
+DEPOT = {"lat": 35.6892, "lng": 51.389, "name": "انبار مرکزی"}
 STOPS = [
     {"lat": 35.7192, "lng": 51.409, "name": "توقف اول", "demand": 3},
     {"lat": 35.7492, "lng": 51.429, "name": "=1+1", "demand": 2},
@@ -66,6 +66,7 @@ class DooregardTests(APITestCase):
         self.assertEqual(vehicle.status_code, 201, vehicle.data)
         restored = self.client.get(f"/api/maps/{saved.data['id']}/")
         self.assertEqual(restored.data["stops"][0]["demand"], 3)
+        self.assertEqual(restored.data["depot"]["name"], "انبار مرکزی")
         self.client.post("/api/session/logout/", HTTP_X_CSRFTOKEN=token)
         self.assertEqual(self.client.get("/api/maps/").status_code, 401)
         second_token = self.account("second@example.test", "")
@@ -155,6 +156,7 @@ class DooregardTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         result = response.data
         self.assertEqual([route["vehicle_id"] for route in result["routes"]], vehicle_ids[:2])
+        self.assertEqual(result["routes"][0]["stops"][0]["name"], "انبار مرکزی")
         self.assertEqual(result["cost"], 124)
         self.assertIsNotNone(result["baseline_cost"])
         self.assertGreater(result["baseline_cost"], 0)

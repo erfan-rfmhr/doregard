@@ -41,6 +41,14 @@ class PointSerializer(serializers.Serializer):
         return {key: float(value) for key, value in attrs.items()}
 
 
+class DepotSerializer(PointSerializer):
+    name = serializers.CharField(max_length=80, required=False, default="مبدأ")
+
+    def validate(self, attrs):
+        point = super().validate({key: attrs[key] for key in ("lat", "lng")})
+        return {**point, "name": attrs["name"]}
+
+
 class StopSerializer(PointSerializer):
     name = serializers.CharField(max_length=80)
     demand = serializers.IntegerField(min_value=1, max_value=MAX_PACKAGES)
@@ -51,7 +59,7 @@ class StopSerializer(PointSerializer):
 
 
 class ScenarioSerializer(serializers.Serializer):
-    depot = PointSerializer()
+    depot = DepotSerializer()
     stops = StopSerializer(many=True, allow_empty=False, max_length=MAX_STOPS)
 
 
@@ -65,7 +73,7 @@ class OptimizationSerializer(ScenarioSerializer):
 
 
 class SavedMapSerializer(serializers.ModelSerializer):
-    depot = PointSerializer(allow_null=True)
+    depot = DepotSerializer(allow_null=True)
     stops = StopSerializer(many=True, max_length=MAX_STOPS)
 
     class Meta:

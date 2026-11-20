@@ -155,7 +155,7 @@ def plan(scenario, fleet, hourly_rate):
             "seconds": round(duration),
             "cost": float(round(cost, 2)),
             "stops": [
-                {**points[node], "name": points[node]["name"] if node else "مبدأ", "demand": demands[node]}
+                {**points[node], "name": points[node].get("name", "مبدأ"), "demand": demands[node]}
                 for node in nodes
             ],
             "geometry": geometry,

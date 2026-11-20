@@ -64,7 +64,7 @@ export default function MapView({ depot, stops, routes, onPick, revision, disabl
     routes.forEach((route, i) => L.polyline(route.geometry, {
       color: routeColor(i), opacity: 0.96, weight: 5, interactive: false,
     }).addTo(layers.current));
-    if (depot) marker(depot, "", "مبدأ", true).addTo(layers.current);
+    if (depot) marker(depot, "", depot.name || "مبدأ", true).addTo(layers.current);
     stops.forEach((stop, i) => marker(stop, fa(i + 1), stop.name, false).addTo(layers.current));
   }, [depot, stops, routes]);
 
