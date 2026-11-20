@@ -17,6 +17,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .excel import workbook
+from .geocoding import GeocodingError, search_places
 from .models import Result, User
 from .routing import RoutingError, plan
 from .serializers import CredentialsSerializer, OptimizationSerializer, ProfileSerializer, SaveResultSerializer, SavedMapSerializer, VehicleSerializer
@@ -198,3 +199,14 @@ class ReportView(APIView):
         if report is None:
             return Response({"detail": "گزارش در دسترس نیست. مسیر را دوباره محاسبه کنید."}, status=404)
         return excel_response(report["data"])
+
+
+class PlaceSearchView(APIView):
+    def get(self, request):
+        query = request.query_params.get("q", "").strip()
+        if len(query) < 3 or len(query) > 200:
+            return Response({"detail": "عبارت جست‌وجو باید بین ۳ تا ۲۰۰ نویسه باشد."}, status=400)
+        try:
+            return Response(search_places(query))
+        except GeocodingError:
+            return Response({"detail": "جست‌وجوی مکان در دسترس نیست. دوباره تلاش کنید."}, status=503)

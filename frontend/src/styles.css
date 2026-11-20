@@ -360,3 +360,24 @@ p { overflow-wrap: anywhere; }
 
 .map-instruction { margin-block: 0 12px; min-height: 26px; }
 .origin-station { padding: 10px; border: var(--line) solid var(--border); border-radius: var(--shape-field); background: var(--field); }
+
+.truck-loading { display: inline-flex; animation: truck-drive 1s ease-in-out infinite alternate; }
+@keyframes truck-drive {
+  from { transform: translateX(3px); }
+  to { transform: translateX(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .truck-loading { animation: none; }
+}
+
+.place-search { position: absolute; z-index: 600; inset-block-start: 12px; inset-inline-end: 12px; width: min(320px, calc(100% - 84px)); padding: 10px; border-radius: var(--shape-field); background: var(--popover); color: var(--foreground); box-shadow: var(--depth-overlay); }
+.place-search p, .place-search > span, .place-search > a { font-size: .75rem; }
+.place-search > a { text-decoration: underline; }
+.place-results { max-height: 220px; overflow-y: auto; }
+.place-results button { display: block; text-align: start; width: 100%; padding: 8px; border-radius: var(--shape-field); }
+.place-results button:hover { background: var(--accent); }
+
+.optimization-effect { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border: var(--line) solid var(--border); border-radius: var(--shape-control); margin-block: 12px; }
+.optimization-effect.positive { color: var(--success); border-color: var(--success); }
+.optimization-effect.negative { color: var(--destructive); border-color: var(--destructive); }
+.optimization-effect.neutral { color: var(--foreground); }

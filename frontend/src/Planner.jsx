@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, Clock3, Download, Eraser, FolderOpen, MapPin, MapPinPlus, Navigation, Route, Save, Trash2, Truck, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, ChevronLeft, Clock3, Download, Eraser, FolderOpen, MapPin, MapPinPlus, Navigation, Route, Save, Trash2, Truck, Wallet } from "lucide-react";
 import { api, downloadReport } from "./api";
 import MapView, { routeColor } from "./MapView";
 import ResultHistory from "./ResultHistory";
@@ -34,6 +34,8 @@ function mapSearchText(value) {
 }
 
 function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
+  const difference = report.baseline_cost == null ? null : report.baseline_cost - report.cost;
+  const percent = report.baseline_cost > 0 ? Math.abs(difference / report.baseline_cost * 100) : null;
   return (
     <section ref={sectionRef} tabIndex={-1} aria-labelledby="route-report-title" className="surface section-pad report">
       <div className="section-heading">
@@ -52,6 +54,11 @@ function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
         <div><span>هزینهٔ مبنا</span><strong>{decimal.format(report.baseline_cost)} تومان</strong></div>
         <div><span>هزینهٔ بهینه‌شده</span><strong>{decimal.format(report.cost)} تومان</strong></div>
         <div><span>تفاوت هزینه (مبنا منهای بهینه)</span><strong>{decimal.format(report.baseline_cost - report.cost)} تومان</strong></div>
+      </div>}
+      {difference != null && <div className={`optimization-effect ${difference > 0 ? "positive" : difference < 0 ? "negative" : "neutral"}`}>
+        {difference > 0 ? <ArrowUpRight size={20} aria-hidden="true" /> : difference < 0 ? <ArrowDownRight size={20} aria-hidden="true" /> : null}
+        <strong>{difference > 0 ? "کاهش هزینه" : difference < 0 ? "افزایش هزینه" : "بدون تغییر هزینه"}</strong>
+        {percent != null ? <span>{decimal.format(percent)}٪</span> : <span>درصد قابل محاسبه نیست</span>}
       </div>}
       <p className="map-help">{report.baseline_cost == null
         ? "مقایسهٔ هزینهٔ مبنا برای این نتیجه در دسترس نیست."
@@ -377,9 +384,10 @@ export default function Planner({ email }) {
               <div className="map-actions">
               <button type="button" className="button secondary" disabled={(!depot && !stops.length) || Boolean(busy)} onClick={() => setClearing(true)}><Eraser size={18} /> پاک کردن نقشه</button>
               <button type="submit" form="route-destinations" className="button primary" disabled={!depot || !stops.length || !vehicleIds.length || Boolean(busy)}>
-                <Route size={19} /> {busy === "optimizing" ? "در حال محاسبهٔ مسیرها…" : "بهینه‌سازی مسیرها"}
+                {busy === "optimizing" ? <><span className="truck-loading" aria-hidden="true"><Truck size={19} /></span> در حال محاسبهٔ مسیرها…</> : <><Route size={19} /> بهینه‌سازی مسیرها</>}
               </button>
               </div>
+              {busy === "optimizing" && <span className="sr-only" role="status">در حال محاسبهٔ مسیرها…</span>}
             </div>
           </section>
           {report && <Report

@@ -262,3 +262,40 @@ class AdminTests(APITestCase):
 
         self.client.force_login(User.objects.create_user("user@example.test", "x"))
         self.assertEqual(self.client.get("/admin/").status_code, 302)
+
+
+class PlaceSearchTests(APITestCase):
+    @override_settings(GEOAPIFY_API_KEY="geo-secret", LOCATIONIQ_API_KEY="iq-secret")
+    @patch("core.geocoding.random.shuffle", lambda items: None)
+    @patch("core.geocoding.requests.get")
+    def test_fallback_and_empty_results(self, request):
+        from .models import User
+        import requests
+
+        self.client.force_login(User.objects.create_user("search@example.test", "x"))
+        request.side_effect = [
+            requests.Timeout("private URL should not be logged"),
+            Mock(**{"json.return_value": [{"lat": "35.7", "lon": "51.3", "display_name": "ورزشگاه"}]}),
+        ]
+        with self.assertLogs("core.geocoding", level="INFO") as logs:
+            response = self.client.get("/api/places/", {"q": "ورزشگاه"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["results"], [{"label": "ورزشگاه", "lat": 35.7, "lng": 51.3}])
+        self.assertEqual(response.data["provider"], "locationiq")
+        self.assertNotIn("secret", " ".join(logs.output))
+        self.assertNotIn("ورزشگاه", " ".join(logs.output))
+
+        request.reset_mock()
+        request.side_effect = None
+        request.return_value = Mock(**{"json.return_value": {"results": []}})
+        response = self.client.get("/api/places/", {"q": "نام ناموجود"})
+        self.assertEqual(response.data["results"], [])
+        self.assertEqual(request.call_count, 1)
+
+    @override_settings(GEOAPIFY_API_KEY="", LOCATIONIQ_API_KEY="")
+    def test_unavailable_and_invalid_search(self):
+        from .models import User
+
+        self.client.force_login(User.objects.create_user("search@example.test", "x"))
+        self.assertEqual(self.client.get("/api/places/", {"q": "a"}).status_code, 400)
+        self.assertEqual(self.client.get("/api/places/", {"q": "تهران"}).status_code, 503)

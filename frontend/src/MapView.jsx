@@ -3,6 +3,7 @@ import L from "leaflet";
 import { renderToStaticMarkup } from "react-dom/server";
 import "leaflet/dist/leaflet.css";
 import { Crosshair, House, Minus, Plus } from "lucide-react";
+import PlaceSearch from "./PlaceSearch";
 import { fa } from "./lib/utils";
 
 const center = [
@@ -78,6 +79,7 @@ export default function MapView({ depot, stops, routes, onPick, revision, disabl
 
   return (
     <div className="map-shell">
+      <PlaceSearch disabled={disabled} onSelect={(place) => map.current.setView([place.lat, place.lng], Math.max(map.current.getZoom(), 16))} />
       <div ref={canvas} className="route-map" aria-label="نقشهٔ انتخاب مبدأ و مقصد" />
       <div className="map-controls">
         <button className="icon-button" aria-label="بزرگ‌نمایی نقشه" onClick={() => map.current.zoomIn()}><Plus size={19} /></button>
