@@ -14,7 +14,7 @@ function ClearMapDialog({ onCancel, onConfirm }) {
 
   return <dialog ref={dialog} className="error-dialog" aria-labelledby="clear-map-title" aria-describedby="clear-map-description" onClose={onCancel}>
     <h2 id="clear-map-title">نقشه پاک شود؟</h2>
-    <p id="clear-map-description">مبدأ، مقصدها و گزارش فعلی از صفحه پاک می‌شوند. نقشه‌های ذخیره‌شده در دسترس می‌مانند.</p>
+    <p id="clear-map-description">مبدأ و مقصدها از نقشه پاک می‌شوند. گزارش اخیر و نقشه‌های ذخیره‌شده در دسترس می‌مانند.</p>
     <div className="saved-map-actions">
       <button type="button" className="button destructive-button" onClick={onConfirm}>پاک کردن نقشه</button>
       <button type="button" className="button secondary" autoFocus onClick={() => dialog.current.close()}>انصراف</button>
@@ -33,23 +33,24 @@ function mapSearchText(value) {
     .replace(/[\s\u200c]+/g, "");
 }
 
-function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
+function Report({ sectionRef, report, busy, mapName, canSave, changed, onSave, onDownload }) {
   const difference = report.baseline_cost == null ? null : report.baseline_cost - report.cost;
   const percent = report.baseline_cost > 0 ? Math.abs(difference / report.baseline_cost * 100) : null;
   return (
     <section ref={sectionRef} tabIndex={-1} aria-labelledby="route-report-title" className="surface section-pad report">
       <div className="section-heading">
-        <div><h2 id="route-report-title">گزارش مسیرها</h2></div>
+        <div><h2 id="route-report-title">آخرین گزارش مسیرها</h2></div>
         <div className="saved-map-actions">
-          {!report.result_id && <button className="button primary" disabled={Boolean(busy) || !mapName} onClick={onSave}>
+          {!report.result_id && <button className="button primary" disabled={Boolean(busy) || !canSave} onClick={onSave}>
             <Save size={18} /> {busy === "saving-result" ? "در حال ذخیره…" : "ذخیرهٔ نتیجه"}
           </button>}
           <button className="button secondary" disabled={Boolean(busy)} onClick={onDownload}><Download size={18} /> خروجی اکسل</button>
         </div>
       </div>
+      {changed && <p className="map-help">این گزارش مربوط به تنظیمات پیشین است. برای محاسبه با تنظیمات فعلی، دوباره بهینه‌سازی کنید.</p>}
       {mapName
         ? <p className="map-help">نقشهٔ «{fa(mapName)}»{report.result_id && ". نتیجه ذخیره شده است."}</p>
-        : <p className="map-help">برای ذخیرهٔ نتیجه، ابتدا نقشهٔ فعلی را ذخیره کنید.</p>}
+        : <p className="map-help">برای ذخیرهٔ نتیجه، نقشهٔ مربوط به این گزارش را ذخیره یا بازیابی کنید.</p>}
       {report.baseline_cost != null && <div className="cost-comparison">
         <div><span>هزینهٔ مبنا</span><strong>{decimal.format(report.baseline_cost)} تومان</strong></div>
         <div><span>هزینهٔ بهینه‌شده</span><strong>{decimal.format(report.cost)} تومان</strong></div>
@@ -91,29 +92,34 @@ function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
 
 export default function Planner({ email }) {
   const onboardingKey = `planner-onboarding:${email}`;
+  const draftKey = `planner-draft:${email}`;
+  const [draft] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch { return {}; }
+  });
   const [onboarding, setOnboarding] = useState(() => {
     try { return localStorage.getItem(onboardingKey) !== "done"; } catch { return true; }
   });
-  const [completedResult, setCompletedResult] = useState(false);
-  const [depot, setDepot] = useState(null);
+  const [completedResult, setCompletedResult] = useState(draft.completedResult ?? false);
+  const [depot, setDepot] = useState(draft.depot ?? null);
   const [clearing, setClearing] = useState(false);
-  const [stops, setStops] = useState([]);
-  const [mode, setMode] = useState("depot");
+  const [stops, setStops] = useState(draft.stops ?? []);
+  const [mode, setMode] = useState(draft.mode ?? "depot");
   const [maps, setMaps] = useState([]);
   const [mapToDelete, setMapToDelete] = useState(null);
   const [vehicles, setVehicles] = useState(null);
-  const [vehicleIds, setVehicleIds] = useState([]);
+  const [vehicleIds, setVehicleIds] = useState(draft.vehicleIds ?? null);
   const [fleetError, setFleetError] = useState(null);
-  const [name, setName] = useState("");
-  const [mapId, setMapId] = useState("");
-  const [mapQuery, setMapQuery] = useState("");
-  const [activeMapId, setActiveMapId] = useState(null);
+  const [name, setName] = useState(draft.name ?? "");
+  const [mapId, setMapId] = useState(draft.mapId ?? "");
+  const [mapQuery, setMapQuery] = useState(draft.mapQuery ?? "");
+  const [activeMapId, setActiveMapId] = useState(draft.activeMapId ?? null);
   const [resultVersion, setResultVersion] = useState(0);
-  const [report, setReport] = useState(null);
+  const [report, setReport] = useState(draft.report ?? null);
+  const [reportInputs, setReportInputs] = useState(draft.reportInputs ?? null);
   const [reportView, setReportView] = useState(0);
   const reportSection = useRef(null);
   const mapSection = useRef(null);
-  const [revision, setRevision] = useState(0);
+  const [revision, setRevision] = useState(draft.depot || draft.stops?.length ? 1 : 0);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState(null);
   const [mapError, setMapError] = useState(null);
@@ -121,14 +127,24 @@ export default function Planner({ email }) {
   const clearNotice = useCallback(() => setNotice(""), []);
   const [mapLoading, setMapLoading] = useState(true);
 
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({ depot, stops, mode, vehicleIds, name, mapId, mapQuery, activeMapId, report, reportInputs, completedResult }));
+    } catch { /* The planner remains usable when storage is unavailable. */ }
+  }, [draftKey, depot, stops, mode, vehicleIds, name, mapId, mapQuery, activeMapId, report, reportInputs, completedResult]);
+
   const query = mapSearchText(mapQuery);
   const matchingMaps = maps.filter((item) => mapSearchText(item.name).includes(query));
-  const selectedMap = matchingMaps.find((item) => String(item.id) === mapId);
+  const selectedMap = maps.find((item) => String(item.id) === mapId);
+  const selectedVehicles = (vehicles || []).filter((vehicle) => (vehicleIds || []).includes(vehicle.id));
+  const samePoints = reportInputs && JSON.stringify({ depot, stops }) === JSON.stringify(reportInputs.points);
+  const reportChanged = reportInputs && (!samePoints || (vehicles && reportInputs.vehicles && JSON.stringify(selectedVehicles) !== JSON.stringify(reportInputs.vehicles)));
+  const reportMap = maps.find((item) => item.id === (report?.saved_map_id ?? (samePoints ? activeMapId : null)));
   const steps = [
     { label: "افزودن خودرو", done: Boolean(vehicles?.length), description: "در داشبورد خودرو، ظرفیت و هزینه‌ها را ثبت کنید.", href: "/dashboard" },
     { label: "تعیین مبدأ", done: Boolean(depot), description: "«تعیین مبدأ» را انتخاب کنید و نقطهٔ شروع را روی نقشه بزنید.", target: "planner-map" },
     { label: "افزودن مقصدها", done: stops.length > 0 && stops.every((stop) => stop.name.trim() && /^[0-9]+$/.test(stop.demand) && Number(stop.demand) > 0 && Number(stop.demand) <= 1000000), description: "مقصدها را روی نقشه اضافه کنید و تعداد بستهٔ هر مقصد را وارد کنید.", target: "planner-map" },
-    { label: "انتخاب خودروها", done: vehicleIds.length > 0, description: "خودروهای در دسترس را انتخاب کنید و ظرفیت آن‌ها را بررسی کنید.", target: "planner-fleet-title" },
+    { label: "انتخاب خودروها", done: Boolean(vehicleIds?.length), description: "خودروهای در دسترس را انتخاب کنید و ظرفیت آن‌ها را بررسی کنید.", target: "planner-fleet-title" },
     { label: "بهینه‌سازی مسیرها", done: Boolean(report), description: "دکمهٔ بهینه‌سازی زیر نقشه را بزنید و هزینهٔ مبنا و بهینه‌شده را مقایسه کنید.", target: "planner-map" },
     { label: "ذخیره یا دریافت گزارش", done: completedResult, description: "نقشه و نتیجه را ذخیره کنید یا گزارش اکسل بگیرید.", target: report ? "route-report-title" : "planner-map" },
   ];
@@ -168,7 +184,7 @@ export default function Planner({ email }) {
     try {
       const fleet = await api("/vehicles/");
       setVehicles(fleet);
-      setVehicleIds(fleet.map((vehicle) => vehicle.id));
+      setVehicleIds((ids) => ids === null ? fleet.map((vehicle) => vehicle.id) : ids.filter((id) => fleet.some((vehicle) => vehicle.id === id)));
     } catch (failure) {
       setFleetError(failure);
     }
@@ -181,7 +197,6 @@ export default function Planner({ email }) {
 
   function toggleVehicle(id) {
     setVehicleIds((ids) => ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]);
-    setReport(null);
     setError(null);
     setNotice("");
   }
@@ -201,7 +216,6 @@ export default function Planner({ email }) {
   function changeStops(next) {
     setStops(next);
     setActiveMapId(null);
-    setReport(null);
     setNotice("");
   }
 
@@ -211,7 +225,6 @@ export default function Planner({ email }) {
     if (mode === "depot") {
       setDepot({ ...point, name: depot?.name || "مبدأ" });
       setActiveMapId(null);
-      setReport(null);
       setNotice("");
       setMode("stop");
     } else if (stops.length < maxStops) {
@@ -245,6 +258,7 @@ export default function Planner({ email }) {
     run("opening-result", async () => {
       const result = await api(`/maps/${map.id}/results/${id}/`);
       loadMap(map);
+      setReportInputs({ points: { depot: map.depot, stops: map.stops.map((stop) => ({ ...stop, demand: String(stop.demand) })) }, vehicles: null });
       showReport(result);
       setNotice("نتیجهٔ ذخیره‌شده نمایش داده شد.");
     });
@@ -309,7 +323,6 @@ export default function Planner({ email }) {
       setMaps((previous) => previous.filter((item) => item.id !== map.id));
       setMapId((current) => current === String(map.id) ? "" : current);
       if (activeMapId === map.id) setActiveMapId(null);
-      if (report?.saved_map_id === map.id) setReport(null);
       setNotice("نقشه حذف شد.");
     });
   }
@@ -318,7 +331,6 @@ export default function Planner({ email }) {
     setClearing(false);
     setDepot(null);
     setStops([]);
-    setReport(null);
     setActiveMapId(null);
     setMapId("");
     setName("");
@@ -329,10 +341,11 @@ export default function Planner({ email }) {
 
   function optimize(event) {
     event.preventDefault();
-    if (busy || !depot || !stops.length || !vehicleIds.length) return;
+    if (busy || !depot || !stops.length || !vehicleIds?.length) return;
     if (!completeStops) { showError("نام و تعداد بسته‌های هر مقصد را بررسی کنید."); return; }
     run("optimizing", async () => {
       setReport(null);
+      setReportInputs({ points: { depot, stops }, vehicles: selectedVehicles });
       showReport(await api("/optimize/", { method: "POST", data: { depot, stops, vehicle_ids: vehicleIds } }));
     });
   }
@@ -383,7 +396,7 @@ export default function Planner({ email }) {
             <div className="map-footer">
               <div className="map-actions">
               <button type="button" className="button secondary" disabled={(!depot && !stops.length) || Boolean(busy)} onClick={() => setClearing(true)}><Eraser size={18} /> پاک کردن نقشه</button>
-              <button type="submit" form="route-destinations" className="button primary" disabled={!depot || !stops.length || !vehicleIds.length || Boolean(busy)}>
+              <button type="submit" form="route-destinations" className="button primary" disabled={!depot || !stops.length || !vehicleIds?.length || Boolean(busy)}>
                 {busy === "optimizing" ? <><span className="truck-loading" aria-hidden="true"><Truck size={19} /></span> در حال محاسبهٔ مسیرها…</> : <><Route size={19} /> بهینه‌سازی مسیرها</>}
               </button>
               </div>
@@ -392,7 +405,7 @@ export default function Planner({ email }) {
           </section>
           {report && <Report
             sectionRef={reportSection} report={report} busy={busy} onSave={saveResult}
-            mapName={maps.find((item) => item.id === (report.saved_map_id ?? activeMapId))?.name}
+            mapName={reportMap?.name} canSave={Boolean(reportMap && samePoints && activeMapId)} changed={reportChanged}
             onDownload={() => run("download", async () => {
               await downloadReport(report);
               setCompletedResult(true);
@@ -408,7 +421,6 @@ export default function Planner({ email }) {
                   onChange={(event) => {
                     setDepot({ ...depot, name: event.target.value });
                     setActiveMapId(null);
-                    setReport(null);
                   }} />
               </div> : <p className="depot-status"><MapPin size={17} /> مبدأ را روی نقشه مشخص کنید.</p>}
               {stops.length > 0 && <h3>مقصدها</h3>}
