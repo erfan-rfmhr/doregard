@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Coins, Pencil, Plus, Trash2, Truck, X } from "lucide-react";
 import { api } from "./api";
 import DashboardMaps from "./DashboardMaps";
@@ -6,6 +6,23 @@ import { fa } from "./lib/utils";
 import { decimal, errorField, ErrorMessage, NumberField, SuccessToast, TextField } from "./ui";
 
 import { vehicleTypes } from "./lib/vehicleTypes";
+function DeleteVehicleDialog({ vehicle, onCancel, onConfirm }) {
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+
+  return <dialog ref={dialog} className="error-dialog" aria-labelledby="delete-vehicle-title" aria-describedby="delete-vehicle-description" onClose={onCancel}>
+    <h2 id="delete-vehicle-title">خودرو حذف شود؟</h2>
+    <p id="delete-vehicle-description">خودروی «{fa(vehicle.name)}» از ناوگان حذف می‌شود.</p>
+    <div className="saved-map-actions">
+      <button type="button" className="button destructive-button" onClick={onConfirm}>حذف خودرو</button>
+      <button type="button" className="button secondary" autoFocus onClick={() => dialog.current.close()}>انصراف</button>
+    </div>
+  </dialog>;
+}
+
 const empty = { name: "", vehicle_type: "", capacity: "", cost_per_km: "", fixed_cost: "0" };
 const wholeAmount = (value) => String(value).replace(/\.0+$/, "");
 const money = (value) => decimal.format(value) + " تومان";
@@ -14,6 +31,7 @@ export default function Fleet() {
   const [vehicles, setVehicles] = useState(null);
   const [driver, setDriver] = useState("");
   const [form, setForm] = useState(null);
+  const [vehicleToDelete, setVehicleToDelete] = useState(null);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const clearMessage = useCallback(() => setMessage(""), []);
@@ -67,7 +85,7 @@ export default function Fleet() {
   }
 
   function remove(vehicle) {
-    if (!window.confirm(`«${fa(vehicle.name)}» از ناوگان حذف شود؟`)) return;
+    setVehicleToDelete(null);
     run("remove", async () => {
       await api(`/vehicles/${vehicle.id}/`, { method: "DELETE" });
       setVehicles((previous) => previous.filter((item) => item.id !== vehicle.id));
@@ -87,6 +105,7 @@ export default function Fleet() {
         <h1>ناوگان و هزینه‌ها</h1>
         <p>هزینه‌ها را به تومان وارد کنید. دوره گرد از این مقادیر برای مقایسهٔ مسیرها استفاده می‌کند.</p>
       </div>
+      {vehicleToDelete && <DeleteVehicleDialog vehicle={vehicleToDelete} onCancel={() => setVehicleToDelete(null)} onConfirm={() => remove(vehicleToDelete)} />}
       {message && <SuccessToast message={message} onDismiss={clearMessage} />}
       {["load", "remove"].includes(error?.scope) && <ErrorMessage error={error.failure} />}
       {!vehicles ? (
@@ -128,7 +147,7 @@ export default function Fleet() {
                   <div><strong><bdi>{fa(vehicle.name)}</bdi></strong><p>{vehicleTypes[vehicle.vehicle_type] && <>{vehicleTypes[vehicle.vehicle_type]} · </>}{decimal.format(vehicle.capacity)} بسته · {money(vehicle.cost_per_km)} بر کیلومتر · {money(vehicle.fixed_cost)} ثابت</p></div>
                   <div className="item-actions">
                     <button className="icon-button" disabled={Boolean(busy)} aria-label={`ویرایش ${fa(vehicle.name)}`} onClick={() => { setForm({ ...vehicle, capacity: String(vehicle.capacity), cost_per_km: wholeAmount(vehicle.cost_per_km), fixed_cost: wholeAmount(vehicle.fixed_cost) }); setError(null); }}><Pencil size={17} /></button>
-                    <button className="icon-button" disabled={Boolean(busy)} aria-label={`حذف ${fa(vehicle.name)}`} onClick={() => remove(vehicle)}><Trash2 size={17} /></button>
+                    <button className="icon-button" disabled={Boolean(busy)} aria-label={`حذف ${fa(vehicle.name)}`} onClick={() => setVehicleToDelete(vehicle)}><Trash2 size={17} /></button>
                   </div>
                 </li>)}
               </ul>}
