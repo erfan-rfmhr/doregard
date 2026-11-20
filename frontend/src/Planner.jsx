@@ -23,7 +23,7 @@ function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
   return (
     <section ref={sectionRef} tabIndex={-1} aria-labelledby="route-report-title" className="surface section-pad report">
       <div className="section-heading">
-        <div><h2 id="route-report-title">گزارش مسیرها</h2><p>زمان رانندگی برآوردی است و زمان توقف یا ترافیک زنده را در بر نمی‌گیرد.</p></div>
+        <div><h2 id="route-report-title">گزارش مسیرها</h2></div>
         <div className="saved-map-actions">
           {!report.result_id && <button className="button primary" disabled={Boolean(busy) || !mapName} onClick={onSave}>
             <Save size={18} /> {busy === "saving-result" ? "در حال ذخیره…" : "ذخیرهٔ نتیجه"}
@@ -32,7 +32,7 @@ function Report({ sectionRef, report, busy, mapName, onSave, onDownload }) {
         </div>
       </div>
       {mapName
-        ? <p className="map-help">نقشهٔ «{fa(mapName)}»{report.result_id && " · نتیجه ذخیره شده است"}</p>
+        ? <p className="map-help">نقشهٔ «{fa(mapName)}»{report.result_id && ". نتیجه ذخیره شده است."}</p>
         : <p className="map-help">برای ذخیرهٔ نتیجه، ابتدا نقشهٔ فعلی را ذخیره کنید.</p>}
       <div className="report-totals">
         <span><Truck size={18} />{fa(report.routes.length)} خودروی فعال</span>
