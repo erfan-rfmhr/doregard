@@ -1,103 +1,185 @@
-import { useEffect, useRef } from "react";
-import { ArrowLeft, FileSpreadsheet, MapPin, Route, Truck } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft } from "lucide-react";
+import { Button } from "./components/ui/button";
+import { Pagination } from "./components/ui/pagination";
+import { DriveProgress, SlideArtwork } from "./PresentationArtwork";
 import { fa } from "./lib/utils";
+import "./presentation.css";
 
-const previewRoutes = [
-  { points: [[472, 391], [415, 358], [404, 299], [325, 273], [308, 195], [234, 186], [186, 137]], tone: "primary" },
-  { points: [[472, 391], [518, 346], [506, 288], [570, 247], [578, 181], [628, 151], [647, 97]], tone: "warning" },
-  { points: [[472, 391], [535, 403], [580, 369], [654, 396], [711, 359], [771, 364]], tone: "preview-third" },
+const slides = [
+  {
+    title: "مسیر کمتر، تحویل بیشتر",
+    description: "برنامه‌ریزی مسیر ناوگان پخش",
+  },
+  {
+    title: "مسئلهٔ فروشندهٔ دوره‌گرد",
+    description: "یک خودرو از مبدأ حرکت می‌کند، به هر مقصد یک بار سر می‌زند و به مبدأ برمی‌گردد.",
+    question: "کدام ترتیب، مسیر را کوتاه‌تر می‌کند؟",
+  },
+  {
+    title: "از یک فروشنده تا یک ناوگان",
+    description: "برای تقسیم سفارش‌ها بین خودروها، مبدأ، مقصدها و تعداد بسته‌ها را روی نقشه وارد می‌کنیم و ظرفیت و هزینهٔ هر خودرو را مشخص می‌کنیم.",
+  },
+  {
+    title: "مسیر هر خودرو چطور چیده می‌شود؟",
+    description: "دوره گرد با فاصله و زمان رانندگی در شبکهٔ خیابان‌ها و با توجه به ظرفیت و هزینهٔ ناوگان، مقصدها را تقسیم می‌کند و ترتیب توقف‌ها را می‌چیند.",
+  },
+  {
+    title: "در پایان چه تحویل می‌گیریم؟",
+    description: "ترتیب توقف‌ها، مسافت، زمان رانندگی و هزینهٔ هر خودرو را روی نقشه و در گزارش اکسل ببینید.",
+  },
+  {
+    title: "حالا یک مسیر بسازیم",
+    description: "همان مبدأ، دو خودرو و چهار مقصد را در خود برنامه امتحان کنیم.",
+  },
 ];
-const landmarks = [
-  { p: [186, 137], n: 1, tone: "primary" }, { p: [308, 195], n: 2, tone: "primary" },
-  { p: [647, 97], n: 3, tone: "warning" }, { p: [570, 247], n: 4, tone: "warning" },
-  { p: [771, 364], n: 5, tone: "preview-third" }, { p: [654, 396], n: 6, tone: "preview-third" },
-];
 
-function RouteIllustration() {
-  const canvas = useRef(null);
-  useEffect(() => {
-    const context = canvas.current.getContext("2d");
-    const styles = getComputedStyle(canvas.current);
-    const color = (token) => styles.getPropertyValue("--" + token).trim();
-    function line(points, stroke, width) {
-      context.beginPath();
-      points.forEach(([x, y], i) => i ? context.lineTo(x, y) : context.moveTo(x, y));
-      context.strokeStyle = stroke;
-      context.lineWidth = width;
-      context.stroke();
-    }
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    // Draw a stylized street plan for the product preview.
-    for (let street = -5; street < 26; street++) {
-      const y = street * 29;
-      line([[0, y + 25], [150, y - 10], [290, y + 20], [470, y + 4], [660, y - 36], [900, y - 15]], color("map-street"), 2);
-    }
-    for (let street = -4; street < 39; street++) {
-      const x = street * 29;
-      line([[x + 8, 0], [x - 4, 110], [x + 23, 228], [x - 24, 382], [x - 8, 520]], color("map-street"), 2);
-    }
-    const arteries = [
-      [[0, 182], [110, 173], [236, 207], [390, 189], [565, 125], [707, 112], [900, 148]],
-      [[0, 443], [122, 391], [281, 386], [410, 338], [582, 349], [732, 314], [900, 338]],
-      [[350, 0], [371, 121], [413, 211], [464, 319], [422, 449], [430, 520]],
-      [[749, 0], [705, 138], [723, 241], [694, 352], [729, 520]],
-      [[0, 64], [153, 90], [323, 67], [532, 86], [711, 46], [900, 75]],
-      [[0, 308], [165, 281], [341, 325], [563, 294], [768, 237], [900, 269]],
-    ];
-    arteries.forEach((points) => line(points, color("map-artery"), 5));
-    previewRoutes.forEach(({ points, tone }) => {
-      context.globalAlpha = 0.25;
-      line(points, color(tone), 12);
-      context.globalAlpha = 1;
-      line(points, color(tone), 4);
-    });
-  }, []);
-
-  return (
-    <div className="hero-visual" role="img" aria-label="تصویر شماتیک یک مبدأ و سه مسیر پخش روی نقشه">
-      <canvas ref={canvas} width={900} height={520} />
-      {landmarks.map(({ p: [x, y], n, tone }) => (
-        <span key={n} className="preview-pin" style={{ left: x / 9 + "%", top: y / 5.2 + "%", "--pin-color": `var(--${tone})` }}>{fa(n)}</span>
-      ))}
-      <span className="preview-depot" style={{ left: "52.44%", top: "75.19%" }}><MapPin size={21} /></span>
-      <div className="map-legend">
-        {previewRoutes.map(({ tone }, i) => <span key={tone}><i style={{ background: `var(--${tone})` }} />مسیر {fa(i + 1)}</span>)}
-      </div>
-    </div>
-  );
+function canScrollPage(direction) {
+  const { scrollTop, scrollHeight, clientHeight } = document.scrollingElement;
+  return direction > 0 ? scrollTop + clientHeight < scrollHeight - 1 : scrollTop > 1;
 }
 
-const steps = [
-  { icon: Truck, title: "ناوگان را تعریف کنید", text: "ظرفیت و هزینهٔ هر خودرو و دستمزد ساعتی راننده را ثبت کنید." },
-  { icon: MapPin, title: "مقصدها را روی نقشه بگذارید", text: "مبدأ و توقف‌ها را مشخص کنید و نقشه را برای استفادهٔ دوباره ذخیره کنید." },
-  { icon: FileSpreadsheet, title: "برنامهٔ پخش را تحویل بگیرید", text: "ترتیب توقف‌ها، زمان و هزینهٔ هر خودرو را ببینید و گزارش اکسل بگیرید." },
-];
+function useSlideNavigation(goBy) {
+  const move = useEffectEvent(goBy);
 
-export default function Home({ href }) {
+  useEffect(() => {
+    let wheelTime = -Infinity;
+    let wheelDirection = 0;
+    let wheelDistance = 0;
+    let wheelAction;
+    let touchStart;
+
+    function onWheel(event) {
+      const { deltaX, deltaY, deltaMode } = event;
+      if (event.ctrlKey || Math.abs(deltaX) >= Math.abs(deltaY)) return;
+
+      const direction = Math.sign(deltaY);
+      const idle = event.timeStamp - wheelTime > 160;
+      wheelTime = event.timeStamp;
+      if (idle || wheelDirection !== direction) {
+        wheelDirection = direction;
+        wheelDistance = 0;
+        wheelAction = undefined;
+      }
+      if (wheelAction === "slide") {
+        event.preventDefault();
+        return;
+      }
+      if (canScrollPage(direction)) {
+        // Let this gesture finish scrolling the content before moving slides.
+        wheelAction = "scroll";
+        return;
+      }
+      event.preventDefault();
+      if (wheelAction === "scroll") return;
+      const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? window.innerHeight : 1;
+      wheelDistance += Math.abs(deltaY) * unit;
+      if (wheelDistance >= 32) {
+        wheelAction = "slide";
+        move(direction);
+      }
+    }
+
+    function onKeyDown(event) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable ||
+        event.target.matches("input, textarea, select"))) return;
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+
+      event.preventDefault();
+      if (!event.repeat) move(event.key === "ArrowDown" ? 1 : -1);
+    }
+
+    function onTouchStart(event) {
+      touchStart = undefined;
+      if (event.touches.length !== 1) return;
+      const { clientX, clientY } = event.touches[0];
+      touchStart = { x: clientX, y: clientY, canScrollDown: canScrollPage(1), canScrollUp: canScrollPage(-1) };
+    }
+
+    function onTouchEnd(event) {
+      if (!touchStart || event.touches.length) return;
+      const { clientX, clientY } = event.changedTouches[0];
+      const delta = touchStart.y - clientY;
+      const canScroll = delta > 0 ? touchStart.canScrollDown : touchStart.canScrollUp;
+      if (!canScroll && Math.abs(delta) >= 44 && Math.abs(delta) > Math.abs(touchStart.x - clientX)) {
+        move(Math.sign(delta));
+      }
+      touchStart = undefined;
+    }
+
+    function onTouchCancel() {
+      touchStart = undefined;
+    }
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchCancel);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchCancel);
+    };
+  }, []);
+}
+
+export default function Home() {
+  const [{ index, direction }, setSlide] = useState({ index: 0, direction: 1 });
+  const presentation = useRef(null);
+  const content = useRef(null);
+  const slide = slides[index];
+  function goBy(step) {
+    const next = index + step;
+    if (next < 0 || next >= slides.length) return;
+
+    if (content.current.contains(document.activeElement)) {
+      presentation.current.focus({ preventScroll: true });
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+    setSlide({ index: next, direction: step });
+  }
+  useSlideNavigation(goBy);
+
   return (
-    <main className="home container">
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow"><Route size={18} /> برنامه‌ریزی مسیر ناوگان با دوره گرد</p>
-          <h1>مسیر کمتر،<br /><em>تحویل بیشتر.</em></h1>
-          <p className="lead">چیدن مسیرهای پخش با چند خودرو وقت‌گیر است. دوره گرد با در نظر گرفتن ظرفیت و هزینهٔ ناوگان، مقصدها را میان خودروها تقسیم می‌کند تا هزینهٔ پخش کمتر شود.</p>
-          <div className="actions">
-            <a className="button primary" href={href}>شروع برنامه‌ریزی <ArrowLeft size={18} /></a>
-            <a className="button quiet" href="#how">دوره گرد چطور کار می‌کند؟</a>
-          </div>
+    <main className="presentation container" ref={presentation} tabIndex={-1} aria-label="ارائهٔ دوره گرد">
+      <div className="presentation-layout">
+        <div className="presentation-stage" ref={content}>
+          <section key={index} className="presentation-slide" aria-labelledby="presentation-title"
+            style={{ "--slide-direction": direction }} data-slide={index + 1}>
+            <div className="presentation-copy">
+              <h1 id="presentation-title">
+                {index === 0 ? <>مسیر کمتر،<br /><em>تحویل بیشتر</em></> : slide.title}
+              </h1>
+              <p>{slide.description}</p>
+              {slide.question && <strong>{slide.question}</strong>}
+              {index === slides.length - 1 && (
+                <Button href="/planner" size="lg" className="presentation-cta">
+                  رفتن به برنامه‌ریزی <ArrowLeft size={22} aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+            <SlideArtwork index={index} />
+          </section>
         </div>
-        <RouteIllustration />
-      </section>
-      <section className="how" id="how">
-        <h2>از نقشه تا برنامهٔ پخش</h2>
-        <div className="steps">
-          {steps.map(({ icon: Icon, title, text }) => <article className="surface" key={title}>
-            <span className="feature-icon"><Icon size={23} /></span>
-            <h3>{title}</h3><p>{text}</p>
-          </article>)}
-        </div>
-      </section>
+        <DriveProgress index={index} total={slides.length} />
+      </div>
+      <footer className="presentation-footer">
+        <Pagination page={index + 1} total={slides.length} onChange={(page) => goBy(page - index - 1)} />
+        {index === 0 && (
+          <p className="presentation-hint">
+            <ArrowDown size={18} aria-hidden="true" />
+            <span className="presentation-key-hint">اسکرول یا کلید ↓ برای اسلاید بعد</span>
+            <span className="presentation-touch-hint">صفحه را به بالا بکشید</span>
+          </p>
+        )}
+      </footer>
+      <span className="sr-only" role="status" aria-live="polite">
+        اسلاید {fa(index + 1)} از {fa(slides.length)}، {slide.title}
+      </span>
     </main>
   );
 }

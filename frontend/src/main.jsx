@@ -124,7 +124,7 @@ function App() {
   }
 
   return (
-    <>
+    <div className={page === "/" ? "presentation-page" : undefined}>
       <header className="site-header">
         <div className="container header-row">
           <a href="/" aria-label="دوره گرد، صفحهٔ اصلی"><Brand /></a>
@@ -142,7 +142,7 @@ function App() {
         </div>
       </header>
       {sessionError && <div className="container session-feedback"><ErrorMessage error={sessionError} /><button className="button secondary" onClick={loadSession}>تلاش دوباره</button></div>}
-      {page === "/" ? <Home href={email ? "/planner" : "/login"} />
+      {page === "/" ? <Home />
         : page === "/guide" ? <Guide />
         : !session ? sessionError ? null : <main className="container workspace"><p role="status">در حال بررسی نشست…</p></main>
           : accountRoutes.includes(page) && !email ? <Account key={page} register={page === "/register"} onLogin={signedIn} />
@@ -151,8 +151,7 @@ function App() {
             </Suspense>
               : privateRoutes.includes(page) || accountRoutes.includes(page) ? null
                 : <main className="container workspace"><h1>صفحه پیدا نشد</h1><a className="button secondary" href="/">بازگشت به خانه</a></main>}
-      {page === "/" && <footer className="site-footer"><div className="container"><Brand /><span>برنامه‌ریزی مسیر برای تیم‌های پخش</span></div></footer>}
-    </>
+    </div>
   );
 }
 
