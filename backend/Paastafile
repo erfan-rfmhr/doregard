@@ -1,4 +1,0 @@
-version: 1
-runtime:
-  port: 8000
-  startCommand: python manage.py collectstatic --noinput && exec gunicorn core.wsgi --workers 1 --bind 0.0.0.0:8000

@@ -37,7 +37,7 @@ export default function PlaceSearch({ onSelect, disabled }) {
       <ul className="place-results">{results.results.map((place, index) => <li key={index}>
         <button type="button" disabled={disabled} onClick={() => { onSelect(place); setQuery(""); }}>{place.label}</button>
       </li>)}</ul>
-      {results.provider === "locationiq" ? <a href="https://locationiq.com" target="_blank" rel="noreferrer">Search by LocationIQ.com</a> : <span>جست‌وجو با Geoapify و داده‌های OpenStreetMap</span>}
+      <span>جست‌وجو با Geoapify و داده‌های OpenStreetMap</span>
     </> : <p role="status">مکانی پیدا نشد.</p>)}
   </div>;
 }

@@ -1,12 +1,12 @@
-# دوره گرد
+# Dooregard
 
-دوره گرد مسیرهای پخش را با توجه به ظرفیت و هزینهٔ خودروها برنامه‌ریزی می‌کند. مبدأ و مقصدها را روی نقشه انتخاب کنید، تعداد بسته‌های هر مقصد را وارد کنید و گزارش فارسی مسیر هر خودرو را روی صفحه یا در اکسل ببینید. هر حساب ناوگان و نقشه‌های ذخیره‌شدهٔ خودش را دارد.
+Dooregard plans delivery routes based on vehicle capacity and costs. Select a depot and destinations on the map, enter the number of packages for each destination, and view each vehicle's Persian route report on screen or in Excel. Each account has its own fleet and saved maps.
 
-## اجرای محلی
+## Local setup
 
-Python 3.11 یا جدیدتر و Node.js 22.12 یا جدیدتر لازم است. برای بهینه‌سازی، یک سرویس OSRM با دادهٔ جاده‌ای منطقهٔ موردنظر نیز لازم است.
+Python 3.11 or newer and Node.js 22.12 or newer are required. Optimization also requires an OSRM service with road data for the area of interest.
 
-برای بک‌اند، در پوشهٔ `backend` اجرا کنید.
+For the backend, run the following in the `backend` directory:
 
 ```bash
 python3 -m venv .venv
@@ -17,7 +17,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-برای فرانت‌اند، در یک ترمینال دیگر و در پوشهٔ `frontend` اجرا کنید.
+For the frontend, run the following in the `frontend` directory in another terminal:
 
 ```bash
 cp .env.example .env
@@ -25,35 +25,37 @@ npm ci
 npm run dev
 ```
 
-در مرورگر به [localhost:5173](http://localhost:5173) بروید. حساب بسازید، در صفحهٔ «داشبورد» خودرو و دستمزد راننده را ثبت کنید و سپس در صفحهٔ «برنامه‌ریزی» مبدأ و مقصدها را مشخص کنید.
+Open [localhost:5173](http://localhost:5173) in your browser. Create an account, add vehicles and driver wages on the Dashboard, then choose the depot and destinations on the Planning page.
 
-## تنظیمات
+## Configuration
 
-| بخش | متغیرها |
+| Area | Variables |
 | --- | --- |
-| بک‌اند | `DJANGO_SECRET_KEY`، `DJANGO_DEBUG`، `DJANGO_ALLOWED_HOSTS`، `DJANGO_SQLITE_PATH` و `DJANGO_SECURE_COOKIES` |
-| اتصال مرورگر | `DJANGO_CORS_ALLOWED_ORIGINS`، `DJANGO_CSRF_TRUSTED_ORIGINS`، `VITE_API_URL` و `VITE_DEV_API_PROXY` |
-| مسیریابی | `OSRM_BASE_URL`، `OSRM_TIMEOUT_SECONDS` و `ROUTING_SOLVE_SECONDS` |
-| نقشه | `VITE_TILE_URL`، `VITE_TILE_ATTRIBUTION`، `VITE_MAP_LAT`، `VITE_MAP_LNG` و `VITE_MAP_ZOOM` |
+| Backend | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_SQLITE_PATH`, and `DJANGO_SECURE_COOKIES` |
+| Browser connection | `DJANGO_CORS_ALLOWED_ORIGINS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `VITE_API_URL`, and `VITE_DEV_API_PROXY` |
+| Routing | `OSRM_BASE_URL`, `OSRM_TIMEOUT_SECONDS`, and `ROUTING_SOLVE_SECONDS` |
+| Map | `VITE_TILE_URL`, `VITE_TILE_ATTRIBUTION`, `VITE_MAP_LAT`, `VITE_MAP_LNG`, and `VITE_MAP_ZOOM` |
 
-فرانت‌اند در حالت توسعه به‌طور پیش‌فرض درخواست‌های `/api/` را از طریق Vite به Django می‌فرستد. برای استقرار، فایل‌های `npm run build` را با بازنویسی مسیرهای برنامه به `index.html` سرو کنید و درخواست‌های `/api/` را به Django بفرستید. برای زیردامنه‌های هم‌سایت می‌توانید `VITE_API_URL` را روی نشانی کامل API بگذارید و مبدأ فرانت‌اند را در تنظیمات CORS و CSRF ثبت کنید. در محیط عمومی کلید اختصاصی Django، HTTPS و کوکی امن تنظیم کنید. متغیرهای `VITE_*` در خروجی مرورگر قابل مشاهده‌اند.
+In development, the frontend sends `/api/` requests to Django through Vite by default. For deployment, serve the output of `npm run build` with application routes rewritten to `index.html`, and forward `/api/` requests to Django. For same-site subdomains, you can set `VITE_API_URL` to the full API address and add the frontend origin to the CORS and CSRF settings. In a public environment, configure a unique Django secret key, HTTPS, and secure cookies. `VITE_*` variables are visible in the browser output.
 
-نشانی OSRM را در `backend/.env` تنظیم کنید. سرویس باید مسیریابی خودرو، ماتریس فاصله و زمان برای دست‌کم ۵۱ نقطه، و هندسهٔ GeoJSON مسیر را پشتیبانی کند. [راهنمای OSRM](https://project-osrm.org/docs/v5.24.0/api/)
+Set the OSRM address in `backend/.env`. The service must support car routing, distance and duration matrices for at least 51 points, and GeoJSON route geometry. See the [OSRM documentation](https://project-osrm.org/docs/v5.24.0/api/).
 
-## محاسبهٔ مسیر
+Set `GEOAPIFY_API_KEY` in the backend configuration to enable place search.
 
-- در صفحهٔ برنامه‌ریزی، خودروهایی را که در این اجرا در دسترس‌اند انتخاب کنید. در آغاز همهٔ خودروها انتخاب‌شده‌اند.
-- ظرفیت و بار به تعداد بسته است. هر مقصد کامل به یک خودرو تخصیص داده می‌شود.
-- هر خودرو سفر را در مبدأ آغاز می‌کند و در همان‌جا به پایان می‌رساند.
-- هزینهٔ سفر از جمع هزینهٔ ثابت خودرو، مسافت × نرخ کیلومتر و زمان رانندگی × دستمزد ساعتی به دست می‌آید. هزینهٔ ثابت فقط به خودروهای استفاده‌شده تعلق می‌گیرد.
-- نتیجه حاصل جست‌وجوی محدود زمانی است. زمان رانندگی از دادهٔ جاده‌ای برآورد می‌شود و ترافیک زنده و زمان خدمت در مقصد را در بر نمی‌گیرد.
-- نقشهٔ ذخیره‌شده شامل مبدأ، مقصدها و تعداد بسته‌هاست. هنگام بازیابی، محاسبهٔ دوباره از تنظیمات فعلی ناوگان استفاده می‌کند.
-- پس از بهینه‌سازی، «ذخیرهٔ نتیجه» گزارش و مسیرهای خودروها را به نقشهٔ فعلی پیوند می‌دهد. با انتخاب نقشه می‌توانید نتیجه‌های قبلی را ببینید و فایل اکسل بگیرید. حذف نقشه نتیجه‌های آن را هم حذف می‌کند.
+## Route calculation
 
-## بررسی
+- On the Planning page, select the vehicles available for the current run. All vehicles are selected initially.
+- Capacity and load are measured in packages. Each destination is assigned in full to one vehicle.
+- Each vehicle starts and ends its trip at the depot.
+- Trip cost is the sum of the vehicle's fixed cost, distance multiplied by the per-kilometer rate, and driving time multiplied by the hourly wage. The fixed cost applies only to vehicles used.
+- The result comes from a time-limited search. Driving time is estimated from road data and excludes live traffic and time spent at destinations.
+- A saved map includes the depot, destinations, and package counts. Recalculating a restored map uses the current fleet settings.
+- After optimization, “Save result” links the report and vehicle routes to the current map. Select a map to view previous results and download an Excel file. Deleting a map also deletes its results.
 
-در پوشهٔ بک‌اند، `python manage.py test` و در پوشهٔ فرانت‌اند، `npm run build` را اجرا کنید. تست‌های بک‌اند برای پاسخ‌های OSRM از دادهٔ کنترل‌شده استفاده می‌کنند.
+## Verification
 
-برای جست‌وجوی مکان، کلیدهای `GEOAPIFY_API_KEY` و `LOCATIONIQ_API_KEY` را در تنظیمات بک‌اند قرار دهید. هر درخواست از یکی از سرویس‌ها استفاده می‌کند و در صورت خطا سرویس دیگر را امتحان می‌کند.
+Run `python manage.py test` in the backend directory and `npm run build` in the frontend directory. Backend tests use controlled data for OSRM responses.
 
-برای مراحل انتشار فرانت‌اند در پاستا، [راهنمای استقرار](PASTA_DEPLOY.md) را ببینید.
+## GitHub Pages presentation
+
+The standalone Persian presentation lives in `docs/` and needs no build step or backend. To publish it, open the repository's **Settings → Pages**, choose **Deploy from a branch**, select the branch containing `docs/` and the `/docs` folder, and save. GitHub Pages will publish the presentation at the URL shown in those settings. The presentation describes the project; running route optimization still requires the application and its backend.

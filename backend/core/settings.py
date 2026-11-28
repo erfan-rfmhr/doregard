@@ -103,7 +103,6 @@ ROUTING_SOLVE_SECONDS = int(os.getenv("ROUTING_SOLVE_SECONDS", "3"))
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 GEOAPIFY_API_KEY = os.getenv("GEOAPIFY_API_KEY", "")
-LOCATIONIQ_API_KEY = os.getenv("LOCATIONIQ_API_KEY", "")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

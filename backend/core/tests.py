@@ -265,34 +265,32 @@ class AdminTests(APITestCase):
 
 
 class PlaceSearchTests(APITestCase):
-    @override_settings(GEOAPIFY_API_KEY="geo-secret", LOCATIONIQ_API_KEY="iq-secret")
-    @patch("core.geocoding.random.shuffle", lambda items: None)
+    @override_settings(GEOAPIFY_API_KEY="geo-secret")
     @patch("core.geocoding.requests.get")
-    def test_fallback_and_empty_results(self, request):
+    def test_geoapify_results_and_failure(self, request):
         from .models import User
         import requests
 
         self.client.force_login(User.objects.create_user("search@example.test", "x"))
-        request.side_effect = [
-            requests.Timeout("private URL should not be logged"),
-            Mock(**{"json.return_value": [{"lat": "35.7", "lon": "51.3", "display_name": "ورزشگاه"}]}),
-        ]
+        request.return_value = Mock(**{"json.return_value": {"results": [{"lat": "35.7", "lon": "51.3", "formatted": "ورزشگاه"}]}})
         with self.assertLogs("core.geocoding", level="INFO") as logs:
             response = self.client.get("/api/places/", {"q": "ورزشگاه"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["results"], [{"label": "ورزشگاه", "lat": 35.7, "lng": 51.3}])
-        self.assertEqual(response.data["provider"], "locationiq")
+        self.assertEqual(response.data["provider"], "geoapify")
         self.assertNotIn("secret", " ".join(logs.output))
         self.assertNotIn("ورزشگاه", " ".join(logs.output))
 
-        request.reset_mock()
-        request.side_effect = None
         request.return_value = Mock(**{"json.return_value": {"results": []}})
-        response = self.client.get("/api/places/", {"q": "نام ناموجود"})
-        self.assertEqual(response.data["results"], [])
+        self.assertEqual(self.client.get("/api/places/", {"q": "نام ناموجود"}).data["results"], [])
+        request.reset_mock()
+        request.side_effect = requests.Timeout("private URL should not be logged")
+        with self.assertLogs("core.geocoding", level="WARNING") as logs:
+            self.assertEqual(self.client.get("/api/places/", {"q": "تهران"}).status_code, 503)
         self.assertEqual(request.call_count, 1)
+        self.assertNotIn("private URL", " ".join(logs.output))
 
-    @override_settings(GEOAPIFY_API_KEY="", LOCATIONIQ_API_KEY="")
+    @override_settings(GEOAPIFY_API_KEY="")
     def test_unavailable_and_invalid_search(self):
         from .models import User
 
