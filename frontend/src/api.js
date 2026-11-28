@@ -45,7 +45,7 @@ export async function downloadReport(report) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "dooregard-routes.xlsx";
+  link.download = "doregard-routes.xlsx";
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -76,8 +76,8 @@ if database_backend == "sqlite":
 elif database_backend == "postgresql":
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.getenv("POSTGRES_DB", "dooregard"),
-        "USER": os.getenv("POSTGRES_USER", "dooregard"),
+        "NAME": os.getenv("POSTGRES_DB", "doregard"),
+        "USER": os.getenv("POSTGRES_USER", "doregard"),
         "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
         "HOST": os.getenv("POSTGRES_HOST", "localhost"),
         "PORT": os.getenv("POSTGRES_PORT", "5432"),

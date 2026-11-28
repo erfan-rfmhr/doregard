@@ -158,7 +158,7 @@ def excel_response(data):
     return FileResponse(
         workbook(data),
         as_attachment=True,
-        filename="dooregard-routes.xlsx",
+        filename="doregard-routes.xlsx",
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
 

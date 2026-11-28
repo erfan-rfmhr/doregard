@@ -1,6 +1,6 @@
-# Dooregard
+# Doregard
 
-Dooregard plans delivery routes based on vehicle capacity and costs. Select a depot and destinations on the map, enter the number of packages for each destination, and view each vehicle's Persian route report on screen or in Excel. Each account has its own fleet and saved maps.
+Doregard plans delivery routes based on vehicle capacity and costs. Select a depot and destinations on the map, enter the number of packages for each destination, and view each vehicle's Persian route report on screen or in Excel. Each account has its own fleet and saved maps.
 
 ## Local setup
 

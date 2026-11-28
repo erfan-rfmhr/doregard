@@ -13,7 +13,7 @@ STOPS = [
 ]
 
 
-class DooregardTests(APITestCase):
+class DoregardTests(APITestCase):
     def setUp(self):
         self.client = APIClient(enforce_csrf_checks=True)
 
