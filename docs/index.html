@@ -3,49 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="دوره گرد؛ برنامه‌ریزی مسیر پخش با توجه به ظرفیت و هزینهٔ ناوگان.">
-  <title>دوره گرد | برنامه‌ریزی مسیر ناوگان پخش</title>
+  <meta name="description" content="ارائهٔ دوره گرد: از مسئلهٔ مسیریابی تا برنامه‌ریزی ناوگان و گزارش پخش.">
+  <title>ارائهٔ دوره گرد</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="presentation.js" defer></script>
 </head>
 <body>
-  <header class="header wrap">
-    <a class="brand" href="#top"><img src="favicon.svg" width="42" height="42" alt=""> دوره گرد</a>
-    <nav aria-label="منوی اصلی"><a href="#how">چطور کار می‌کند؟</a><a href="#results">گزارش مسیر</a><a class="source" href="https://github.com/erfan-rfmhr/doregard">کد پروژه <span aria-hidden="true">↗</span></a></nav>
-  </header>
-  <main id="top">
-    <section class="hero wrap">
-      <div class="hero-copy">
-        <p class="intro">برنامه‌ریزی مسیر ناوگان پخش</p>
-        <h1>مسیر کمتر،<br>تحویل بیشتر.</h1>
-        <p class="lead">مقصدها و ناوگان را مشخص کنید؛ دوره گرد ترتیب توقف‌ها و مسیر هر خودرو را با توجه به ظرفیت و هزینه محاسبه می‌کند.</p>
-        <a class="button" href="#how">با دوره گرد آشنا شوید <span aria-hidden="true">↓</span></a>
-      </div>
-      <div class="map-art" role="img" aria-label="تصویری از مسیر خودرو بین مبدأ و مقصدها">
-        <div class="map-grid"></div>
-        <svg viewBox="0 0 600 480" aria-hidden="true">
-          <path class="street" d="M-20 110 L620 110 M-20 235 L620 235 M-20 365 L620 365 M125 -20 L125 500 M310 -20 L310 500 M480 -20 L480 500"/>
-          <path class="route-shadow" d="M125 365 L125 235 Q125 215 145 215 L290 215 Q310 215 310 195 L310 110 L480 110 L480 235 Q480 255 460 255 L330 255 Q310 255 310 275 L310 365 Z"/>
-          <path class="route" d="M125 365 L125 235 Q125 215 145 215 L290 215 Q310 215 310 195 L310 110 L480 110 L480 235 Q480 255 460 255 L330 255 Q310 255 310 275 L310 365 Z"/>
-          <g class="stop"><circle cx="310" cy="110" r="13"/><circle cx="480" cy="110" r="13"/><circle cx="480" cy="235" r="13"/><circle cx="310" cy="365" r="13"/></g>
-          <circle class="depot" cx="125" cy="365" r="22"/><path d="M115 367 l10 -9 10 9 v9 h-20z" fill="white"/>
-        </svg>
-        <div class="map-note"><span class="dot"></span> از مبدأ تا مقصد و بازگشت</div>
-      </div>
-    </section>
-    <section class="process" id="how"><div class="wrap">
-      <div class="section-heading"><p>از نقشه تا برنامهٔ حرکت</p><h2>چند قدم تا مسیرهای آمادهٔ پخش</h2></div>
-      <div class="steps">
-        <article><span>۱</span><h3>ناوگان را تعریف کنید</h3><p>ظرفیت خودروها، هزینه‌ها و دستمزد راننده را ثبت کنید.</p></article>
-        <article><span>۲</span><h3>مقصدها را روی نقشه بگذارید</h3><p>مبدأ، نقاط تحویل و تعداد بسته‌های هر مقصد را مشخص کنید.</p></article>
-        <article><span>۳</span><h3>برنامه را دریافت کنید</h3><p>خودروهای در دسترس را انتخاب کنید و مسیر پیشنهادی هر خودرو را ببینید.</p></article>
-      </div>
-    </div></section>
-    <section class="results wrap" id="results">
-      <div><p class="intro">تصمیم روشن‌تر، قبل از حرکت</p><h2>جزئیات هر سفر،<br>یک‌جا در اختیار شما</h2><p>ترتیب توقف‌ها، مسافت، زمان رانندگی و هزینهٔ هر خودرو را روی نقشه بررسی کنید. نتیجه‌ها را ذخیره کنید و گزارش اکسل بگیرید.</p></div>
-      <div class="report" aria-label="نمونهٔ نمایشی گزارش مسیر"><div class="report-head"><strong>گزارش مسیر</strong><span>نمونهٔ نمایشی</span></div><div class="report-line"><span>مبدأ</span><b>●</b></div><div class="report-line"><span>مقصدهای تخصیص‌یافته</span><b>● ● ●</b></div><div class="report-line"><span>بازگشت به مبدأ</span><b>●</b></div><div class="report-bottom">مسافت <span> / </span> زمان رانندگی <span> / </span> هزینه</div></div>
-    </section>
-  </main>
-  <footer class="footer"><div class="wrap"><strong>دوره گرد</strong><p>برنامه‌ریزی مسیر برای ناوگان پخش</p><a href="https://github.com/erfan-rfmhr/doregard">مشاهدهٔ پروژه در گیت‌هاب ↗</a></div></footer>
+<header class="header wrap"><a class="brand" href="#slide-1"><img src="favicon.svg" width="38" height="38" alt=""> دوره گرد</a><a class="repo" href="https://github.com/erfan-rfmhr/dooregard">پروژه در گیت‌هاب ↗</a></header>
+<main class="presentation wrap" aria-label="ارائهٔ دوره گرد">
+  <div class="stage">
+    <section class="slide" id="slide-1" aria-labelledby="title-1"><div class="copy"><h1 id="title-1">مسیر کمتر،<br><em>تحویل بیشتر</em></h1><p>آشنایی با برنامه‌ریزی مسیر ناوگان پخش در دوره گرد</p></div><div class="art"><div class="map-card"><div class="map" data-map="fleet"></div><div class="legend"><span><i></i> خودروی ۱</span><span><i></i> خودروی ۲</span></div></div></div></section>
+    <section class="slide" id="slide-2" aria-labelledby="title-2" hidden><div class="copy"><h1 id="title-2">از کجا شروع کنیم؟</h1><p>وقتی چند مقصد برای تحویل داریم، ترتیب توقف‌ها بر مسافت و زمان سفر اثر می‌گذارد.</p><strong>کدام ترتیب برای سفر مناسب‌تر است؟</strong></div><div class="art"><div class="comparison"><div class="map-card"><div class="map" data-map="long"></div><div class="legend">یک ترتیب توقف</div></div><div class="map-card"><div class="map" data-map="short"></div><div class="legend">ترتیبی دیگر</div></div></div></div></section>
+    <section class="slide" id="slide-3" aria-labelledby="title-3" hidden><div class="copy"><h1 id="title-3">از یک مسیر تا یک ناوگان</h1><p>در پخش، تنها ترتیب توقف‌ها مهم نیست. باید مقصدها را میان خودروهایی با ظرفیت و هزینهٔ متفاوت تقسیم کنیم.</p></div><div class="art"><div class="map-card"><div class="map" data-map="fleet"></div><div class="legend"><span><i></i> یک مبدأ مشترک</span><span><i></i> چند خودروی در دسترس</span></div></div></div></section>
+    <section class="slide" id="slide-4" aria-labelledby="title-4" hidden><div class="copy"><h1 id="title-4">ابتدا ناوگان را تعریف می‌کنیم</h1><p>برای هر خودرو ظرفیت و هزینه‌ها را ثبت می‌کنیم و دستمزد ساعتی راننده را در نظر می‌گیریم.</p><strong>در هر اجرا می‌توان خودروهای در دسترس را انتخاب کرد.</strong></div><div class="art"><div class="panel"><h2>اطلاعات ناوگان</h2><div class="row"><span>ظرفیت خودرو</span><b>تعداد بسته</b></div><div class="row"><span>هزینهٔ ثابت</span><b>برای خودروی استفاده‌شده</b></div><div class="row"><span>نرخ مسافت</span><b>به ازای هر کیلومتر</b></div><div class="row"><span>دستمزد راننده</span><b>به ازای هر ساعت</b></div></div></div></section>
+    <section class="slide" id="slide-5" aria-labelledby="title-5" hidden><div class="copy"><h1 id="title-5">مبدأ و مقصدها روی نقشه</h1><p>مبدأ و نقطه‌های تحویل را مشخص می‌کنیم و تعداد بسته‌های هر مقصد را وارد می‌کنیم.</p><strong>هر مقصد به طور کامل به یک خودرو تخصیص می‌یابد.</strong></div><div class="art"><div class="map-card"><div class="map" data-map="stops"></div><div class="legend">یک مبدأ &nbsp; · &nbsp; مقصدها و تعداد بسته‌ها</div></div></div></section>
+    <section class="slide" id="slide-6" aria-labelledby="title-6" hidden><div class="copy"><h1 id="title-6">مسیرها چطور محاسبه می‌شوند؟</h1><p>دوره گرد فاصله و زمان رانندگی در شبکهٔ جاده‌ها را از OSRM می‌گیرد و با توجه به ظرفیت و هزینهٔ خودروها، تخصیص مقصدها و ترتیب توقف‌ها را جست‌وجو می‌کند.</p></div><div class="art"><div class="panel flow"><div><b>نقشه و ناوگان</b><span>مبدأ، مقصدها، بسته‌ها و خودروها</span></div><div><b>دادهٔ جاده‌ای</b><span>فاصله و زمان بین نقاط</span></div><div><b>بهینه‌سازی</b><span>تخصیص مقصد و ترتیب توقف‌ها</span></div></div></div></section>
+    <section class="slide" id="slide-7" aria-labelledby="title-7" hidden><div class="copy"><h1 id="title-7">هزینهٔ هر سفر</h1><p>محاسبه، هزینهٔ ثابت خودروی استفاده‌شده، هزینهٔ مسافت و دستمزد زمان رانندگی را با هم در نظر می‌گیرد.</p></div><div class="art"><div class="panel formula"><span>هزینهٔ ثابت خودرو</span><b>+</b><span>مسافت × نرخ کیلومتر</span><b>+</b><span>زمان رانندگی × دستمزد ساعتی</span><div>هزینهٔ سفر</div></div></div></section>
+    <section class="slide" id="slide-8" aria-labelledby="title-8" hidden><div class="copy"><h1 id="title-8">برنامهٔ هر خودرو را ببینید</h1><p>هر خودرو از مبدأ شروع می‌کند، مقصدهای تخصیص‌یافته را به ترتیب طی می‌کند و به همان مبدأ برمی‌گردد.</p><strong>ظرفیت هر خودرو در تخصیص رعایت می‌شود.</strong></div><div class="art"><div class="map-card"><div class="map" data-map="fleet"></div><div class="legend"><span><i></i> مسیر خودروی ۱</span><span><i></i> مسیر خودروی ۲</span></div></div></div></section>
+    <section class="slide" id="slide-9" aria-labelledby="title-9" hidden><div class="copy"><h1 id="title-9">گزارش را نگه دارید</h1><p>ترتیب توقف‌ها، مسافت، زمان رانندگی و هزینه را بررسی کنید. نتیجه را به نقشه پیوند دهید تا بعداً آن را ببینید یا فایل اکسل بگیرید.</p></div><div class="art"><div class="panel"><h2>گزارش پخش</h2><div class="row"><span>برای هر خودرو</span><b>ترتیب توقف‌ها</b></div><div class="row"><span>عملکرد سفر</span><b>مسافت و زمان</b></div><div class="row"><span>برآورد هزینه</span><b>هر خودرو و کل</b></div><div class="row"><span>خروجی</span><b>نمایش و اکسل</b></div></div></div></section>
+    <section class="slide" id="slide-10" aria-labelledby="title-10" hidden><div class="copy"><h1 id="title-10">هنگام استفاده به یاد داشته باشیم</h1><p>نتیجه حاصل جست‌وجوی محدود زمانی است. زمان رانندگی برآوردی است و ترافیک زنده یا زمان خدمت در مقصد را شامل نمی‌شود.</p><strong>محاسبهٔ دوبارهٔ نقشه از تنظیمات فعلی ناوگان استفاده می‌کند.</strong></div><div class="art"><div class="panel"><h2>از برنامه تا اجرا</h2><p>مسیر پیشنهادی را با شرایط واقعی، دسترسی خودروها و محدودیت‌های روز پخش بررسی کنید.</p><p>نقشه‌های ذخیره‌شده مبدأ، مقصدها و تعداد بسته‌ها را نگه می‌دارند.</p></div></div></section>
+    <section class="slide" id="slide-11" aria-labelledby="title-11" hidden><div class="copy"><h1 id="title-11">آمادهٔ برنامه‌ریزی؟</h1><p>دوره گرد یک پروژهٔ متن‌باز برای برنامه‌ریزی ناوگان پخش است. راهنمای نصب و کد پروژه را در گیت‌هاب ببینید.</p><a class="button" href="https://github.com/erfan-rfmhr/dooregard">مشاهدهٔ پروژه در گیت‌هاب ←</a></div><div class="art"><div class="map-card"><div class="map" data-map="stops"></div><div class="legend">مبدأ &nbsp; · &nbsp; ناوگان &nbsp; · &nbsp; مقصدها</div></div></div></section>
+    <div class="road" aria-hidden="true"><svg viewBox="0 0 100 600" preserveAspectRatio="none"><path d="M50 0 C5 75 95 125 50 200 S5 325 50 400 S95 525 50 600"/></svg><img src="presentation-van.webp" alt="" class="van"></div>
+  </div>
+  <footer class="controls"><nav aria-label="ناوبری اسلایدها"><span id="counter" aria-live="polite"></span><button id="previous" aria-label="اسلاید قبلی" aria-keyshortcuts="ArrowUp">↑</button><button id="next" aria-label="اسلاید بعدی" aria-keyshortcuts="ArrowDown">↓</button></nav><span class="hint">برای جابه‌جایی از دکمه‌ها یا کلیدهای ↑ و ↓ استفاده کنید</span></footer>
+</main>
+<noscript><p class="noscript">برای نمایش اسلایدها جاوااسکریپت را فعال کنید.</p></noscript>
 </body>
 </html>
